@@ -80,7 +80,7 @@ console.log('テストOK');
 {
   const fs = await import('node:fs');
   const j = JSON.parse(fs.readFileSync(new URL('../public/data/puces.json', import.meta.url), 'utf8'));
-  assert.deepEqual(j.regions, ['パリ', 'リヨン', '南仏', 'ボルドー', 'トゥールーズ', 'ストラスブール']);
+  assert.deepEqual(j.regions, ['パリ', 'リヨン', '南仏', 'ボルドー', 'トゥールーズ', 'アルザス']);
   for (const m of j.markets) {
     assert.ok(j.regions.includes(m.region), `${m.id} の region`);
     if (m.region !== 'パリ') assert.equal(m.zone, '', `${m.id} は地方なので zone は空`);
@@ -105,9 +105,18 @@ console.log('テストOK');
   assert.ok(ids('南仏', '2027-02-17').includes('s008'));                  // 第3水曜
   assert.deepEqual(ids('南仏', '2027-01-03').includes('s009'), true);     // アヴィニョン 日曜
   assert.ok(ids('南仏', '2027-01-01').includes('s011') && ids('南仏', '2027-01-02').includes('s010')); // ニーム金・ヴィルヌーヴ土
-  assert.deepEqual(ids('ストラスブール', '2027-01-01'), ['x001']);   // 金
-  assert.deepEqual(ids('ストラスブール', '2027-01-02'), ['x001']);   // 土
-  assert.deepEqual(ids('ストラスブール', '2027-01-03'), []);         // 日は休み
+  assert.deepEqual(ids('アルザス', '2027-01-01'), ['x001']);         // 金
+  assert.deepEqual(ids('アルザス', '2027-01-02'), ['x001', 'x002']); // 土：ブロカント市と古本市
+  assert.deepEqual(ids('アルザス', '2027-01-03'), []);               // 日は休み
+  assert.deepEqual(ids('アルザス', '2027-01-05'), ['x002']);         // 火：古本市
+  assert.deepEqual(ids('アルザス', '2027-01-23'), ['x001', 'x002', 'x003']); // オベルネのサロン（土日）
+  assert.deepEqual(ids('アルザス', '2027-02-14'), ['x004']);         // ミュルーズのサロン
+  assert.deepEqual(ids('アルザス', '2027-01-17'), ['x005']);         // サン＝ルイ 第3日曜
+  assert.ok(!ids('アルザス', '2027-01-24').includes('x005'));
+  // マルセイユ：クール・ジュリアンは第2土曜（古本）と第3日曜（ブロカント）、カヌビエールは最終日曜
+  assert.ok(ids('南仏', '2027-01-09').includes('s014') && !ids('南仏', '2027-01-16').includes('s014'));
+  assert.ok(ids('南仏', '2027-02-21').includes('s015') && ids('南仏', '2027-02-28').includes('s018'));
+  assert.ok(ids('南仏', '2027-01-16').includes('s017') && ids('南仏', '2027-01-16').includes('s019'));
   assert.ok(ids('リヨン', '2027-01-30').includes('l001') && ids('リヨン', '2027-02-27').includes('l001')); // 最終土曜
   assert.ok(!ids('リヨン', '2027-01-23').includes('l001'));
   { // 地方にも「はしご」：その日に開く市を1つにまとめ、ルートは車
@@ -127,11 +136,11 @@ console.log('テストOK');
 {
   const { franceMap } = await import('../public/views.js');
   const { FR_CITIES, FR_SUD, FR_OUTLINE } = await import('../public/france-map.js');
-  const regions = ['パリ', 'リヨン', '南仏', 'ボルドー', 'トゥールーズ', 'ストラスブール'];
+  const regions = ['パリ', 'リヨン', '南仏', 'ボルドー', 'トゥールーズ', 'アルザス'];
   const html = franceMap({ markets: [{ region: 'リヨン' }] }, 'リヨン');
   for (const r of regions) assert.ok(html.includes(`data-region="${r}"`), `${r} のマーカー`);
   assert.ok(html.includes('aria-pressed="true"') && html.includes('data-frclose'));
-  assert.deepEqual(Object.keys(FR_CITIES).sort(), ['パリ', 'リヨン', 'ボルドー', 'トゥールーズ', 'ストラスブール'].sort());
+  assert.deepEqual(Object.keys(FR_CITIES).sort(), ['パリ', 'リヨン', 'ボルドー', 'トゥールーズ', 'アルザス'].sort());
   assert.ok(FR_SUD.length >= 8 && FR_OUTLINE.startsWith('M'));
   assert.ok(FR_CITIES['パリ'].y < FR_CITIES['リヨン'].y && FR_CITIES['リヨン'].y < FR_CITIES['トゥールーズ'].y); // 北から南
   assert.ok(FR_CITIES['ボルドー'].x < FR_CITIES['パリ'].x && FR_CITIES['パリ'].x < FR_CITIES['リヨン'].x);       // 西から東

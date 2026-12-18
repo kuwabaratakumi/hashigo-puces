@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=7cd9d7b3';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=7cd9d7b3';
-import { FR_W, FR_H, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=7cd9d7b3';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=23d4ec71';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=23d4ec71';
+import { FR_W, FR_H, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=23d4ec71';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -137,7 +137,7 @@ export function regionChips(data, region) {
 /** 地方では、載せているものの範囲を最初に知らせる */
 export function regionNote(region, view) {
   if (view === 'saved') return '';
-  return `<p class="notice">${esc(region)}は、毎週や毎月、決まった日に開く市だけを載せています。単発の市（サロンなど）は、パリだけです。「はしご」では、その日に開く市を並べます。曜日と時間は観光局や市の案内によるもので、行く前に公式の案内も見てください。</p>`;
+  return `<p class="notice">${esc(region)}は、毎週や毎月、決まった日に開く市と、1〜2月に開く大きなサロンなど日付のわかる市を載せています。「はしご」では、その日に開く市を並べます。曜日と時間は観光局や市の案内によるもので、行く前に公式の案内も見てください。</p>`;
 }
 
 export function zoneChips(data, zone) {
@@ -294,10 +294,10 @@ export function viewMarkets(data, { zone }) {
 const FR_DESC = {
   'パリ': 'サン＝トゥアン、ヴァンヴ、モントルイユなどの大きな蚤の市が、毎週末に開きます。区ごとに開く単発の市も載せています。',
   'リヨン': '東隣ヴィルールバンヌの大きな蚤の市「ピュス・デュ・カナル」と、ソーヌ川沿いの古本市。毎月最終土曜のアヌシー旧市街のブロカントも入れています。',
-  '南仏': '骨董の町リル＝シュル＝ラ＝ソルグの日曜ブロカントのほか、マルセイユ、ニース、モンペリエ、アヴィニョン、アルル、ニーム、エクスの市を載せています。',
+  '南仏': '骨董の町リル＝シュル＝ラ＝ソルグの日曜ブロカントのほか、マルセイユ（古本・ポスターの市、月例ブロカントも）、トゥーロン、ニース、モンペリエ、アヴィニョン、アルル、ニーム、エクスの市を載せています。',
   'ボルドー': 'サン＝ミシェル地区の日曜ブロカントと古道具市、ヴィクトワール広場の古本市があります。',
   'トゥールーズ': '月1回の大型ブロカント・デ・アレと、サン＝トーバン教会まわりの市。北東のアルビのブロカントも入れています。',
-  'ストラスブール': '旧市街のエタル広場まわりで開く、骨董・ブロカントの市があります。',
+  'アルザス': 'ストラスブール旧市街のブロカント市と古本市、サン＝ルイの月例ブロカント。1〜2月のオベルネの骨董サロン、ミュルーズのコレクターズ・サロン（絵はがきなど）も入れています。',
 };
 export function franceMap(data, region) {
   const count = (r) => data.markets.filter((m) => m.region === r).length;
@@ -307,11 +307,11 @@ export function franceMap(data, region) {
       <title>南仏（${count('南仏')}件）</title><ellipse class="fr__zone" cx="515" cy="522" rx="98" ry="30"/>
       ${FR_SUD.map((c) => `<circle class="fr__town" cx="${c.x}" cy="${c.y}" r="4"/>`).join('')}
       <text class="fr__label" x="515" y="490">南仏</text>
-      <text class="fr__town-name" x="505" y="563">マルセイユ</text><text class="fr__town-name" x="596" y="505">ニース</text><text class="fr__town-name" x="433" y="545">モンペリエ</text></g>`;
+      <text class="fr__town-name" x="505" y="563">マルセイユ</text><text class="fr__town-name" x="596" y="505">ニース</text><text class="fr__town-name" x="433" y="545">モンペリエ</text><text class="fr__town-name" x="545" y="580">トゥーロン</text></g>`;
   return `<div class="frpanel__head"><b>フランスのどのあたり？</b><button type="button" class="frpanel__close" data-frclose aria-label="とじる">×</button></div>
-    <svg class="map map--fr" viewBox="-10 -30 ${FR_W + 20} ${FR_H + 40}" role="group" aria-label="フランス本土の地図。パリ、リヨン、南仏、ボルドー、トゥールーズ、ストラスブールの位置。押すと地方をえらべます">
+    <svg class="map map--fr" viewBox="-10 -30 ${FR_W + 20} ${FR_H + 40}" role="group" aria-label="フランス本土の地図。パリ、リヨン、南仏、ボルドー、トゥールーズ、アルザスの位置。押すと地方をえらべます">
       <path class="fr__land" d="${FR_OUTLINE}"/>
-      ${pin('パリ', FR_CITIES['パリ'])}${pin('リヨン', FR_CITIES['リヨン'])}${pin('ボルドー', FR_CITIES['ボルドー'])}${pin('トゥールーズ', FR_CITIES['トゥールーズ'])}${pin('ストラスブール', FR_CITIES['ストラスブール'])}${sud}
+      ${pin('パリ', FR_CITIES['パリ'])}${pin('リヨン', FR_CITIES['リヨン'])}${pin('ボルドー', FR_CITIES['ボルドー'])}${pin('トゥールーズ', FR_CITIES['トゥールーズ'])}${pin('アルザス', FR_CITIES['アルザス'])}${sud}
     </svg>
     <p class="fr__desc"><b>${esc(region)}</b>　${esc(FR_DESC[region] || '')}</p>
     <p class="map__note">丸や楕円を押すと、その地方の市に切りかわります。</p>`;
