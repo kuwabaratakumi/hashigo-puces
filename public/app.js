@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=caebe305';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=caebe305';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=234d5775';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=234d5775';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -47,9 +47,8 @@ function render() {
   if (state.stay.from && state.stay.to && state.stay.to < state.stay.from) state.stay = { from: state.stay.to, to: state.stay.from };
   if (!state.date || state.date < PERIOD.start || state.date > PERIOD.end) state.date = clampToPeriod(today);
   document.querySelectorAll('.iconbtn[data-view]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)) });
-  $('#regions').innerHTML = regionChips(all, state.region);
+  $('#regions').innerHTML = parisRow(all, state.region, state.zone) + regionChips(all, state.region);
   $('#days').innerHTML = dayStrip(data, today, state.date, state.zone, state.stay, state.view, state.pick);
-  $('#parisrow').innerHTML = parisRow(all, state.region, state.zone);
   const fp = $('#frpanel'); fp.innerHTML = franceMap(all, state.region); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel));
   $('#fold').hidden = state.fold; $('#foldbtn').setAttribute('aria-expanded', String(!state.fold));
   $('#menu').hidden = !state.menu; $('#menubtn').setAttribute('aria-expanded', String(state.menu));
@@ -125,6 +124,13 @@ function act(t) {
   else if (t.dataset.goto) { state.date = t.dataset.goto; state.view = 'day'; }
   else if (t.dataset.region) { state.region = t.dataset.region; store.set('hashigo-puces:region', state.region); }
   else if ('frclose' in t.dataset) state.frPanel = false;
+  else if ('areamap' in t.dataset) {
+    // 下の「パリのエリアからえらぶ」を開いて、そこまで流す
+    state.mapOpen = true; store.set('hashigo-puces:map', true);
+    if (state.view === 'saved' || state.view === 'course') state.view = 'all';
+    render();
+    $('#mapbox')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
+  }
   else if (t.dataset.zone) { state.zone = state.zone === t.dataset.zone ? 'すべて' : t.dataset.zone; store.set('hashigo-puces:zone', state.zone); }
   else return;
   render();
@@ -132,7 +138,7 @@ function act(t) {
 }
 
 function bind() {
-  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-stay-clear],[data-stay-all],[data-frclose]';
+  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#foldbtn')) { state.fold = !state.fold; state.frPanel = false; store.set('hashigo-puces:fold', state.fold); return render(); }
     if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.menu = false; return render(); }
