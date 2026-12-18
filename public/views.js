@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=caebe305';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=caebe305';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=caebe305';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=234d5775';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=234d5775';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=234d5775';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -133,13 +133,15 @@ export function dayStrip(data, today, selected, zone, stay, view, pick) {
 }
 
 const regionChip = (data, r, region) => `<button type="button" class="chip chip--region" data-region="${esc(r)}" aria-pressed="${r === region}">${esc(r)}<span class="chip__n">${data.markets.filter((m) => m.region === r).length}</span></button>`;
-/** 1段目：パリのボタンと、その右にパリのエリア（パリをえらんでいるときだけ） */
+/** パリのボタンと、パリをえらんでいるときだけ小さな「エリア」ボタン（押すと下のパリの地図を開く）。えらんだエリアは × で外せる */
 export function parisRow(data, region, zone) {
-  const paris = data.markets.filter((m) => m.region === 'パリ');
-  const zones = region === 'パリ' ? `<span class="areas__sep" aria-hidden="true"></span>${zoneChips({ ...data, markets: paris }, zone)}` : '';
-  return regionChip(data, 'パリ', region) + zones;
+  if (region !== 'パリ') return regionChip(data, 'パリ', region);
+  const set = zone !== 'すべて';
+  return regionChip(data, 'パリ', region)
+    + `<span class="areapick"><button type="button" class="chip chip--area" data-areamap aria-label="パリのエリアをえらぶ（いま：${esc(zone)}）">${set ? esc(zone) : 'エリア'}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`
+    + (set ? `<button type="button" class="chip chip--areax" data-zone="すべて" aria-label="エリアをすべてに戻す">×</button>` : '') + '</span>';
 }
-/** 2段目：パリ以外の地方 */
+/** パリ以外の地方 */
 export function regionChips(data, region) {
   return data.regions.filter((r) => r !== 'パリ').map((r) => regionChip(data, r, region)).join('');
 }

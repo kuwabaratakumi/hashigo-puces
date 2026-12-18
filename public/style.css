@@ -469,3 +469,8 @@ a { color: inherit; }
   .top .day { flex-basis: 40px; }
 }
 @media (max-width: 370px) { .top__inner .brand { font-size: 0; gap: 0; } .top__inner .brand__icon { width: 26px; height: 26px; } .top__inner { padding-inline: 10px; } }
+
+/* 4回目の調整：パリのエリアはヘッダーでは小さな「エリア」ボタン1つに。くわしくは下の地図で */
+.areapick { display: inline-flex; flex: none; gap: 2px; margin-left: -2px; }
+.top .chip--area { display: inline-flex; align-items: center; gap: 2px; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .5); font-weight: 600; }
+.top .chip--areax { padding-inline: 9px; border-color: rgba(255, 255, 255, .5); }
