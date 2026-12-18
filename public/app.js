@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=7cd9d7b3';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=7cd9d7b3';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=23d4ec71';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=23d4ec71';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -35,6 +35,7 @@ const $ = (s, el = document) => el.querySelector(s);
 function render() {
   const today = parisToday();
   const all = state.data;
+  if (state.region === 'ストラスブール') state.region = 'アルザス'; // 前の名前で保存していた人
   if (!all.regions.includes(state.region)) state.region = 'パリ';
   const paris = state.region === 'パリ';
   // 地方は、その地方の常設だけを見せる（単発・はしご・エリアはパリだけ）
