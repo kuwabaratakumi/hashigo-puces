@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=c93ae454';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=c93ae454';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=caebe305';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=caebe305';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -46,7 +46,7 @@ function render() {
   state.stay = { from: clampStay(state.stay.from), to: clampStay(state.stay.to) };
   if (state.stay.from && state.stay.to && state.stay.to < state.stay.from) state.stay = { from: state.stay.to, to: state.stay.from };
   if (!state.date || state.date < PERIOD.start || state.date > PERIOD.end) state.date = clampToPeriod(today);
-  document.querySelectorAll('.view button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)) });
+  document.querySelectorAll('.iconbtn[data-view]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)) });
   $('#regions').innerHTML = regionChips(all, state.region);
   $('#days').innerHTML = dayStrip(data, today, state.date, state.zone, state.stay, state.view, state.pick);
   $('#parisrow').innerHTML = parisRow(all, state.region, state.zone);
@@ -112,12 +112,15 @@ function act(t) {
   else if ('stayClear' in t.dataset) { state.stay = { from: '', to: '' }; store.set('hashigo-puces:stay', state.stay); }
   else if ('stayAll' in t.dataset) { state.stay = { from: PERIOD.start, to: PERIOD.end }; store.set('hashigo-puces:stay', state.stay); }
   else if (t.dataset.date) {
-    if (state.view === 'hashigo' || state.view === 'calendar') {
-      // 期間を選ぶ・カレンダー：1回目で始まり、2回目で終わり
+    if (state.view === 'calendar' && t.matches('.cal__day')) {
+      // カレンダーの表の中：1回目で始まり、2回目で終わり
       if (!state.pick) { state.pick = t.dataset.date; render(); return; }
       const [a, b] = [state.pick, t.dataset.date].sort();
       state.stay = { from: a, to: b }; state.pick = ''; store.set('hashigo-puces:stay', state.stay);
-    } else { state.date = t.dataset.date; state.view = 'day'; }
+    } else {
+      // 上の日付：押すとその日の表示。ドラッグ（スマホは長押ししてから）で期間の表示に自動で切りかわる
+      state.date = t.dataset.date; state.view = 'day'; state.pick = '';
+    }
   }
   else if (t.dataset.goto) { state.date = t.dataset.goto; state.view = 'day'; }
   else if (t.dataset.region) { state.region = t.dataset.region; store.set('hashigo-puces:region', state.region); }

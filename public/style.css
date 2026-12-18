@@ -447,3 +447,25 @@ a { color: inherit; }
 @media (max-width: 640px) { .top__inner .foldbar + .mapbtn { margin-left: 0; } .mapbtn { width: 36px; height: 36px; } }
 @media (max-width: 640px) { .top__inner { gap: 6px; } .top__inner .foldbar { padding: 5px 10px; font-size: 13px; gap: 4px; } }
 @media (max-width: 380px) { .top__inner { padding-inline: 12px; } .top__inner .brand { font-size: 15px; } .top__inner .foldbar { padding: 5px 8px; } .mapbtn, .menubtn { width: 34px; height: 34px; } }
+
+/* 3回目の調整：表示の切りかえはタイトル行のアイコン。曜日は日付の右下に小さく */
+.tools .view { display: none; }
+.iconbtn[aria-pressed="true"] { background: #fff; color: var(--accent); }
+.top__inner .iconbtn[data-view="all"] { margin-left: auto; }
+.top__inner .iconbtn + .iconbtn, .top__inner .iconbtn + .mapbtn, .top__inner .mapbtn + .menubtn { margin-left: 0; }
+.day__dw { display: flex; align-items: flex-end; line-height: 1; }
+.top .day .day__w { font-size: 10px; margin-left: 1px; padding-bottom: 1px; }
+.top .day__d { font-size: 26px; }
+.top .day { padding: 3px 0 7px; flex-basis: 48px; }
+@media (max-width: 640px) {
+  .top__inner { gap: 4px; }
+  .top__inner .foldbar { width: 32px; height: 32px; padding: 0; border-radius: 50%; margin-left: auto; }
+  .top__inner .foldbar__t { display: none; }
+  .top__inner .foldbar + .iconbtn { margin-left: 0; }
+  .top__inner .menubtn { width: 32px; height: 32px; }
+  .top__inner .menubtn svg { width: 18px; height: 18px; }
+  .top__inner .brand { font-size: 15px; }
+  .top .day__d { font-size: 22px; }
+  .top .day { flex-basis: 40px; }
+}
+@media (max-width: 370px) { .top__inner .brand { font-size: 0; gap: 0; } .top__inner .brand__icon { width: 26px; height: 26px; } .top__inner { padding-inline: 10px; } }
