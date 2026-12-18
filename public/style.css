@@ -409,3 +409,24 @@ a { color: inherit; }
 .top .day { padding-block: 2px; }
 .tools { padding-top: 0; padding-bottom: 8px; }
 @media (max-width: 640px) { .tools { gap: 4px; padding-bottom: 6px; } .top .days { padding-bottom: 0; } }
+
+/* カレンダー：えらんだ期間を黄色の枠で、始まりと終わりは太く */
+.cal__day[data-stay] { box-shadow: inset 0 0 0 3px #f2b705; }
+.cal__day[data-from] { box-shadow: inset 5px 0 0 #f2b705, inset 0 0 0 3px #f2b705; }
+.cal__day[data-to] { box-shadow: inset -5px 0 0 #f2b705, inset 0 0 0 3px #f2b705; }
+.cal__day[data-from][data-to] { box-shadow: inset 5px 0 0 #f2b705, inset -5px 0 0 #f2b705, inset 0 0 0 3px #f2b705; }
+.cal__day[data-pick] { outline: 3px dashed #c98f00; outline-offset: -3px; }
+.cal__day { min-height: 48px; }
+.agenda { list-style: none; margin: 0 0 16px; padding: 0; background: var(--surface); border: 1px solid var(--soft-line); border-radius: 14px; }
+.agenda__day { display: grid; grid-template-columns: 3.6em minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 10px 14px; border-top: 1px solid var(--soft-line); }
+.agenda__day:first-child { border-top: 0; }
+.agenda__dt b { display: block; font-size: 22px; line-height: 1; }
+.agenda__dt span { font-size: 13px; color: var(--ink-2); }
+.agenda__day[data-sun] .agenda__dt span { color: #d62b25; }
+.agenda__day[data-sat] .agenda__dt span { color: var(--accent); }
+.agenda__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.agenda__list li { display: flex; gap: 8px; font-size: 14px; }
+.agenda__list li.is-fav { font-weight: 700; }
+.agenda__t { flex: none; min-width: 6.2em; font-family: var(--num); color: var(--ink-2); }
+.agenda__none { margin: 0; font-size: 14px; color: var(--ink-2); }
+@media (max-width: 640px) { .agenda__day { grid-template-columns: 3em minmax(0, 1fr); } .agenda__day .btn { grid-column: 2; justify-self: start; } }

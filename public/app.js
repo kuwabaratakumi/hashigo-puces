@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=102b864a';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=102b864a';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=7cd9d7b3';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=7cd9d7b3';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -93,7 +93,7 @@ function act(t) {
   else if (t.dataset.menu) {
     state.menu = false;
     if (t.dataset.menu === 'map') { state.frPanel = true; render(); return; }
-    if (['course', 'best', 'calendar'].includes(t.dataset.menu)) { state.view = t.dataset.menu; render(); $('#main').scrollIntoView({ block: 'start' }); return; }
+    if (['course', 'best'].includes(t.dataset.menu)) { state.view = t.dataset.menu; render(); $('#main').scrollIntoView({ block: 'start' }); return; }
     state.view = 'saved'; render();
     const el = t.dataset.menu === 'memo' ? $('#sec-memo') : ($('#sec-fav') || $('#main'));
     el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -104,30 +104,31 @@ function act(t) {
     const { from, to } = state.stay;
     if (from && to && !state.periods.some((p) => p.from === from && p.to === to)) { state.periods = [...state.periods, { from, to }].sort((a, b) => a.from.localeCompare(b.from)); store.set('hashigo-puces:periods', state.periods); }
   } else if (t.dataset.period) {
-    const [from, to] = t.dataset.period.split('|'); state.stay = { from, to }; state.view = 'hashigo'; state.pick = ''; store.set('hashigo-puces:stay', state.stay);
+    const [from, to] = t.dataset.period.split('|'); state.stay = { from, to }; state.view = state.view === 'calendar' ? 'calendar' : 'hashigo'; state.pick = ''; store.set('hashigo-puces:stay', state.stay);
   } else if (t.dataset.periodDel) {
     state.periods = state.periods.filter((p) => `${p.from}|${p.to}` !== t.dataset.periodDel); store.set('hashigo-puces:periods', state.periods);
   }
   else if ('stayClear' in t.dataset) { state.stay = { from: '', to: '' }; store.set('hashigo-puces:stay', state.stay); }
   else if ('stayAll' in t.dataset) { state.stay = { from: PERIOD.start, to: PERIOD.end }; store.set('hashigo-puces:stay', state.stay); }
   else if (t.dataset.date) {
-    if (state.view === 'hashigo') {
-      // 期間を選ぶ：1回目で始まり、2回目で終わり
+    if (state.view === 'hashigo' || state.view === 'calendar') {
+      // 期間を選ぶ・カレンダー：1回目で始まり、2回目で終わり
       if (!state.pick) { state.pick = t.dataset.date; render(); return; }
       const [a, b] = [state.pick, t.dataset.date].sort();
       state.stay = { from: a, to: b }; state.pick = ''; store.set('hashigo-puces:stay', state.stay);
     } else { state.date = t.dataset.date; state.view = 'day'; }
   }
+  else if (t.dataset.goto) { state.date = t.dataset.goto; state.view = 'day'; }
   else if (t.dataset.region) { state.region = t.dataset.region; store.set('hashigo-puces:region', state.region); }
   else if ('frclose' in t.dataset) state.frPanel = false;
   else if (t.dataset.zone) { state.zone = state.zone === t.dataset.zone ? 'すべて' : t.dataset.zone; store.set('hashigo-puces:zone', state.zone); }
   else return;
   render();
-  if (t.dataset.date && state.view !== 'hashigo') $('#main').scrollIntoView({ block: 'start' });
+  if ((t.dataset.date || t.dataset.goto) && state.view === 'day') $('#main').scrollIntoView({ block: 'start' });
 }
 
 function bind() {
-  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-region],[data-zone],[data-stay-clear],[data-stay-all],[data-frclose]';
+  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-stay-clear],[data-stay-all],[data-frclose]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#foldbtn')) { state.fold = !state.fold; state.frPanel = false; store.set('hashigo-puces:fold', state.fold); return render(); }
     if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; return render(); }
@@ -135,7 +136,8 @@ function bind() {
     if (state.frPanel && !e.target.closest('#frpanel, .areawrap, #menu')) { state.frPanel = false; render(); }
     const t = e.target.closest(SEL); if (t) act(t);
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (state.frPanel || state.menu)) { state.frPanel = false; state.menu = false; render(); $('#menubtn').focus(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.pick && !state.frPanel && !state.menu) { state.pick = ''; render(); return; }
+    if (e.key === 'Escape' && (state.frPanel || state.menu)) { state.frPanel = false; state.menu = false; render(); $('#menubtn').focus(); } });
   // 地図の区はボタンではないので、キーボードでも押せるようにする
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('path[data-zone],g[data-zone],[data-region][role="button"]')) { e.preventDefault(); act(e.target); }
@@ -167,7 +169,7 @@ function bind() {
     if (!moved || from === to) return;
     suppress = true; setTimeout(() => { suppress = false; }, 0);
     const [a, b] = [from, to].sort();
-    state.stay = { from: a, to: b }; state.view = 'hashigo'; state.pick = '';
+    state.stay = { from: a, to: b }; if (state.view !== 'calendar') state.view = 'hashigo'; state.pick = '';
     store.set('hashigo-puces:stay', state.stay);
     render(); $('#main').scrollIntoView({ block: 'start' });
   };

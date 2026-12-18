@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=102b864a';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=102b864a';
-import { FR_W, FR_H, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=102b864a';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=7cd9d7b3';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=7cd9d7b3';
+import { FR_W, FR_H, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=7cd9d7b3';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -112,11 +112,12 @@ const grid = (html) => `<div class="grid">${html.join('')}</div>`;
 /* ---------- 上の帯 ---------- */
 /** 見られる期間（1〜2月）の日付ボタン。1段で、横にスクロールすると2月末まで見られる */
 export function dayStrip(data, today, selected, zone, stay, view, pick) {
-  const inStay = (iso) => view === 'hashigo' && stay && stay.from && stay.to && iso >= stay.from && iso <= stay.to;
+  const ranged = view === 'hashigo' || view === 'calendar';
+  const inStay = (iso) => ranged && stay && stay.from && stay.to && iso >= stay.from && iso <= stay.to;
   return periodDays().map((iso, i) => {
     const w = weekday(iso);
     const n = marketsOn(data.markets, iso).filter((x) => inZone(zone, x.market.zone)).length + eventsOn(data.events, iso).filter((e) => inZone(zone, e.zone)).length;
-    return `<button class="day" type="button" data-date="${iso}" ${view === 'day' && iso === selected ? 'aria-current="date"' : ''} ${n ? '' : 'data-empty'} ${iso === today ? 'data-today' : ''} ${inStay(iso) ? 'data-stay' : ''} ${view === 'hashigo' && iso === pick ? 'data-pick' : ''} ${w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : ''} aria-label="${mdw(iso)} ${n}件">
+    return `<button class="day" type="button" data-date="${iso}" ${view === 'day' && iso === selected ? 'aria-current="date"' : ''} ${n ? '' : 'data-empty'} ${iso === today ? 'data-today' : ''} ${inStay(iso) ? 'data-stay' : ''} ${ranged && iso === pick ? 'data-pick' : ''} ${w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : ''} aria-label="${mdw(iso)} ${n}件">
       <span class="day__m">${i === 0 || iso.endsWith('-01') ? `${Number(iso.slice(5, 7))}月` : ''}</span><span class="day__d">${Number(iso.slice(8))}</span><span class="day__w">${DOW[w]}</span></button>`;
   }).join('');
 }
@@ -427,21 +428,44 @@ export function viewBest(data, { zone }) {
   }).join('')}</ol><p class="lead">件数は、えらんでいる地方とエリアで数えています。週末に集中するので、旅程を組むときの目安にしてください。</p>`;
 }
 
-/** 日ごとの件数：1月・2月のカレンダー */
-export function viewCalendar(data, today, { zone }) {
+/** カレンダー：1月・2月の月ごとの表。日付を2回押して期間をえらぶと、その期間に開く市を日ごとに並べる */
+export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [] }) {
   const counts = new Map(periodDays().map((d) => [d, openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて')).length]));
   const max = Math.max(1, ...counts.values());
+  const on = Boolean(stay.from && stay.to);
+  const inStay = (d) => on && d >= stay.from && d <= stay.to;
   const months = new Map();
   for (const d of counts.keys()) { const ym = d.slice(0, 7); if (!months.has(ym)) months.set(ym, []); months.get(ym).push(d); }
   const cal = [...months].map(([ym, ds]) => {
     const lead = (weekday(ds[0]) + 6) % 7; // 月はじまり
     const cells = [...Array(lead).fill('<span class="cal__blank"></span>'), ...ds.map((d) => {
       const n = counts.get(d), w = weekday(d);
-      return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${(n / max).toFixed(2)}" ${n ? '' : 'data-empty'} ${w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : ''} ${d === today ? 'data-today' : ''} aria-label="${mdw(d)} ${n}件"><span class="cal__d">${Number(d.slice(8))}</span><span class="cal__n">${n || '–'}</span></button>`;
+      const attrs = [n ? '' : 'data-empty', w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : '', d === today ? 'data-today' : '', inStay(d) ? 'data-stay' : '', on && d === stay.from ? 'data-from' : '', on && d === stay.to ? 'data-to' : '', d === pick ? 'data-pick' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${(n / max).toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${n}件${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span><span class="cal__n">${n || '–'}</span></button>`;
     })];
     return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月</h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
   }).join('');
-  return `<h2 class="section__title">日ごとの件数<span class="month__n">${esc(data.region)}${zone !== 'すべて' ? `・${esc(zone)}` : ''}で開く市の数（常設＋単発）</span></h2><div class="cals">${cal}</div><p class="lead">色が濃い日ほど、開く市が多い日です。日付を押すと、その日の市を見られます。</p>`;
+  const hint = pick
+    ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
+    : '<p class="lead">日付を2回押すと、1回目が始まり、2回目が終わりの日になります。色が濃い日ほど開く市が多く、数字は常設＋単発の件数です。</p>';
+  const head = `<h2 class="section__title">カレンダー<span class="month__n">${esc(data.region)}${zone !== 'すべて' ? `・${esc(zone)}` : ''}で開く市の数</span></h2>`;
+  return head + stayForm(stay, stayOpen, periods) + hint + `<div class="cals">${cal}</div>` + (on ? calAgenda(data, zone, stay) : '');
+}
+/** カレンダーの下：えらんだ期間の日ごとの予定（名前と時間だけ。くわしくは「この日を見る」） */
+function calAgenda(data, zone, stay) {
+  const days = [];
+  for (let d = stay.from; d <= stay.to; d = addDays(d, 1)) days.push(d);
+  const rows = days.map((d) => ({ d, items: openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて')).sort(byOpen) }));
+  const total = rows.filter((r) => r.items.length).length;
+  return `<div class="summary"><p><b class="num">${mdw(stay.from)}</b> 〜 <b class="num">${mdw(stay.to)}</b>（${days.length}日間）　市が開く日 <b class="num">${total}</b></p></div>`
+    + stale(data, stay.to)
+    + `<ol class="agenda">${rows.map(({ d, items }) => {
+      const w = weekday(d);
+      const list = items.length
+        ? `<ul class="agenda__list">${items.map((x) => `<li${SAVED.fav[x.key] ? ' class="is-fav"' : ''}><span class="agenda__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '単発'}</span><span>${SAVED.fav[x.key] ? '★ ' : ''}${esc(x.name)}</span></li>`).join('')}</ul>`
+        : '<p class="agenda__none">開く市なし</p>';
+      return `<li class="agenda__day"${w === 0 ? ' data-sun' : w === 6 ? ' data-sat' : ''}><div class="agenda__dt"><b class="num">${md(d)}</b><span>${DOW[w]}</span></div><div class="agenda__body">${list}</div>${items.length ? `<button type="button" class="btn btn--ghost btn--sm" data-goto="${d}">この日を見る</button>` : ''}</li>`;
+    }).join('')}</ol>`;
 }
 
 /* ---------- ★ メモ（お気に入りとメモのまとめ） ---------- */
