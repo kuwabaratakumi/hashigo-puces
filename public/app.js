@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=1e7fe874';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=1e7fe874';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=c93ae454';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=c93ae454';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -50,7 +50,7 @@ function render() {
   $('#regions').innerHTML = regionChips(all, state.region);
   $('#days').innerHTML = dayStrip(data, today, state.date, state.zone, state.stay, state.view, state.pick);
   $('#parisrow').innerHTML = parisRow(all, state.region, state.zone);
-  const fp = $('#frpanel'); fp.innerHTML = franceMap(all, state.region); fp.hidden = !state.frPanel;
+  const fp = $('#frpanel'); fp.innerHTML = franceMap(all, state.region); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel));
   $('#fold').hidden = state.fold; $('#foldbtn').setAttribute('aria-expanded', String(!state.fold));
   $('#menu').hidden = !state.menu; $('#menubtn').setAttribute('aria-expanded', String(state.menu));
   const body = state.view === 'hashigo' ? viewHashigo(data, state)
@@ -132,9 +132,10 @@ function bind() {
   const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-stay-clear],[data-stay-all],[data-frclose]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#foldbtn')) { state.fold = !state.fold; state.frPanel = false; store.set('hashigo-puces:fold', state.fold); return render(); }
+    if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.menu = false; return render(); }
     if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; return render(); }
     if (state.menu && !e.target.closest('#menu')) { state.menu = false; render(); }
-    if (state.frPanel && !e.target.closest('#frpanel, .areawrap, #menu')) { state.frPanel = false; render(); }
+    if (state.frPanel && !e.target.closest('#frpanel, .areawrap, #menu, #mapbtn')) { state.frPanel = false; render(); }
     const t = e.target.closest(SEL); if (t) act(t);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.pick && !state.frPanel && !state.menu) { state.pick = ''; render(); return; }
