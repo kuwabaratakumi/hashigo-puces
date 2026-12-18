@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=23d4ec71';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=23d4ec71';
-import { FR_W, FR_H, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=23d4ec71';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=1e7fe874';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=1e7fe874';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=1e7fe874';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -111,14 +111,24 @@ const grid = (html) => `<div class="grid">${html.join('')}</div>`;
 
 /* ---------- 上の帯 ---------- */
 /** 見られる期間（1〜2月）の日付ボタン。1段で、横にスクロールすると2月末まで見られる */
+/** コモの試合（控えめに出す） */
+const comoLabel = (g) => `コモ vs ${g.opponent}${g.comp === 'セリエA' ? '' : `（${g.comp}）`} ${g.time || '時間未定'}`;
+function comoNote(data, iso) {
+  const g = (data.matches || []).find((x) => x.date === iso);
+  return g ? `<p class="fc-note">⚽ ${esc(comoLabel(g))}・スタディオ・シニガーリア（コモ）</p>` : '';
+}
+
 export function dayStrip(data, today, selected, zone, stay, view, pick) {
   const ranged = view === 'hashigo' || view === 'calendar';
   const inStay = (iso) => ranged && stay && stay.from && stay.to && iso >= stay.from && iso <= stay.to;
+  const stayEdge = (iso) => !inStay(iso) ? '' : `${iso === stay.from ? 'data-stay-start' : ''} ${iso === stay.to ? 'data-stay-end' : ''}`;
+  const como = new Map((data.matches || []).map((g) => [g.date, g]));
   return periodDays().map((iso, i) => {
+    const g = como.get(iso);
     const w = weekday(iso);
     const n = marketsOn(data.markets, iso).filter((x) => inZone(zone, x.market.zone)).length + eventsOn(data.events, iso).filter((e) => inZone(zone, e.zone)).length;
-    return `<button class="day" type="button" data-date="${iso}" ${view === 'day' && iso === selected ? 'aria-current="date"' : ''} ${n ? '' : 'data-empty'} ${iso === today ? 'data-today' : ''} ${inStay(iso) ? 'data-stay' : ''} ${ranged && iso === pick ? 'data-pick' : ''} ${w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : ''} aria-label="${mdw(iso)} ${n}件">
-      <span class="day__m">${i === 0 || iso.endsWith('-01') ? `${Number(iso.slice(5, 7))}月` : ''}</span><span class="day__d">${Number(iso.slice(8))}</span><span class="day__w">${DOW[w]}</span></button>`;
+    return `<button class="day" type="button" data-date="${iso}" ${view === 'day' && iso === selected ? 'aria-current="date"' : ''} ${n ? '' : 'data-empty'} ${iso === today ? 'data-today' : ''} ${inStay(iso) ? 'data-stay' : ''} ${stayEdge(iso)} ${ranged && iso === pick ? 'data-pick' : ''} ${w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : ''} aria-label="${mdw(iso)} ${n}件">
+      <span class="day__m">${i === 0 || iso.endsWith('-01') ? `${Number(iso.slice(5, 7))}月` : ''}</span><span class="day__d">${Number(iso.slice(8))}</span><span class="day__w">${DOW[w]}</span>${g ? `<span class="day__fc" title="${esc(comoLabel(g))}"></span>` : ''}</button>`;
   }).join('');
 }
 
@@ -157,11 +167,12 @@ export function viewDay(data, { date, zone }) {
   const ms = marketsOn(data.markets, date).filter((x) => inZone(zone, x.market.zone));
   const es = eventsOn(data.events, date).filter((e) => inZone(zone, e.zone));
   const head = `<div class="summary"><p><b class="num">${mdw(date)}</b> 　常設 <b class="num">${ms.length}</b> ・ 単発 <b class="num">${es.length}</b></p></div>`;
-  if (!ms.length && !es.length) return head + stale(data, date) + '<p class="empty">この日に開く蚤の市は見つかっていません。週末（土・日・月）に多く開かれます</p>';
+  if (!ms.length && !es.length) return head + stale(data, date) + '<p class="empty">この日に開く蚤の市は見つかっていません。週末（土・日・月）に多く開かれます</p>' + (data.region === 'ミラノ' ? comoNote(data, date) : '');
   const hashigo = hashigoCourses(data, date, zone, 'この日のはしご');
   return head + stale(data, date) + hashigo
     + (ms.length ? `<h2 class="section__title">常設<span class="month__n">早く開く順</span></h2>${grid(ms.map((x) => marketCard(x.market, x.hours)))}` : '')
-    + (es.length ? `<h2 class="section__title">単発<span class="month__n">この日だけ、または数日だけ</span></h2>${grid(es.map((e) => eventCard(e, data.eventsMeta.source)))}` : '');
+    + (es.length ? `<h2 class="section__title">単発<span class="month__n">この日だけ、または数日だけ</span></h2>${grid(es.map((e) => eventCard(e, data.eventsMeta.source)))}` : '')
+    + (data.region === 'ミラノ' ? comoNote(data, date) : '');
 }
 
 /* ---------- はしご ---------- */
@@ -297,21 +308,22 @@ const FR_DESC = {
   '南仏': '骨董の町リル＝シュル＝ラ＝ソルグの日曜ブロカントのほか、マルセイユ（古本・ポスターの市、月例ブロカントも）、トゥーロン、ニース、モンペリエ、アヴィニョン、アルル、ニーム、エクスの市を載せています。',
   'ボルドー': 'サン＝ミシェル地区の日曜ブロカントと古道具市、ヴィクトワール広場の古本市があります。',
   'トゥールーズ': '月1回の大型ブロカント・デ・アレと、サン＝トーバン教会まわりの市。北東のアルビのブロカントも入れています。',
+  'ミラノ': 'イタリアのミラノ。毎月最終日曜のナヴィリオ・グランデの骨董市、第2日曜のディアツ広場の古本市、ブレラの骨董市、土曜のシニガーリアの蚤の市などを載せています。',
   'アルザス': 'ストラスブール旧市街のブロカント市と古本市、サン＝ルイの月例ブロカント。1〜2月のオベルネの骨董サロン、ミュルーズのコレクターズ・サロン（絵はがきなど）も入れています。',
 };
 export function franceMap(data, region) {
   const count = (r) => data.markets.filter((m) => m.region === r).length;
   const pin = (r, c) => `<g class="fr__pin" data-region="${esc(r)}" role="button" tabindex="0" aria-pressed="${r === region}" aria-label="${esc(r)}（${count(r)}件）">
-      <title>${esc(r)}（${count(r)}件）</title><circle class="fr__dot" cx="${c.x}" cy="${c.y}" r="${r === region ? 19 : 15}"/>${(FR_EXTRA[r] || []).map((t) => `<circle class="fr__town" cx="${t.x}" cy="${t.y}" r="4"/><text class="fr__town-name" x="${t.x}" y="${t.y + 24}">${t.n}</text>`).join('')}<text class="fr__label" x="${Math.min(c.x, FR_W - 105)}" y="${c.y - 17}">${esc(r)}</text></g>`;
+      <title>${esc(r)}（${count(r)}件）</title><circle class="fr__dot" cx="${c.x}" cy="${c.y}" r="${r === region ? 19 : 15}"/>${(FR_EXTRA[r] || []).map((t) => `<circle class="fr__town" cx="${t.x}" cy="${t.y}" r="4"/><text class="fr__town-name" x="${t.x}" y="${t.y + 24}">${t.n}</text>`).join('')}<text class="fr__label" x="${Math.min(c.x, FR_W + FR_IT - 50)}" y="${c.y - 17}">${esc(r)}</text></g>`;
   const sud = `<g class="fr__pin" data-region="南仏" role="button" tabindex="0" aria-pressed="${region === '南仏'}" aria-label="南仏（${count('南仏')}件）">
       <title>南仏（${count('南仏')}件）</title><ellipse class="fr__zone" cx="515" cy="522" rx="98" ry="30"/>
       ${FR_SUD.map((c) => `<circle class="fr__town" cx="${c.x}" cy="${c.y}" r="4"/>`).join('')}
       <text class="fr__label" x="515" y="490">南仏</text>
       <text class="fr__town-name" x="505" y="563">マルセイユ</text><text class="fr__town-name" x="596" y="505">ニース</text><text class="fr__town-name" x="433" y="545">モンペリエ</text><text class="fr__town-name" x="545" y="580">トゥーロン</text></g>`;
   return `<div class="frpanel__head"><b>フランスのどのあたり？</b><button type="button" class="frpanel__close" data-frclose aria-label="とじる">×</button></div>
-    <svg class="map map--fr" viewBox="-10 -30 ${FR_W + 20} ${FR_H + 40}" role="group" aria-label="フランス本土の地図。パリ、リヨン、南仏、ボルドー、トゥールーズ、アルザスの位置。押すと地方をえらべます">
+    <svg class="map map--fr" viewBox="-10 -30 ${FR_W + FR_IT + 20} ${FR_H + 40}" role="group" aria-label="フランス本土の地図。パリ、リヨン、南仏、ボルドー、トゥールーズ、アルザスと、イタリアのミラノの位置。押すと地方をえらべます">
       <path class="fr__land" d="${FR_OUTLINE}"/>
-      ${pin('パリ', FR_CITIES['パリ'])}${pin('リヨン', FR_CITIES['リヨン'])}${pin('ボルドー', FR_CITIES['ボルドー'])}${pin('トゥールーズ', FR_CITIES['トゥールーズ'])}${pin('アルザス', FR_CITIES['アルザス'])}${sud}
+      ${pin('パリ', FR_CITIES['パリ'])}${pin('リヨン', FR_CITIES['リヨン'])}${pin('ボルドー', FR_CITIES['ボルドー'])}${pin('トゥールーズ', FR_CITIES['トゥールーズ'])}${pin('アルザス', FR_CITIES['アルザス'])}${pin('ミラノ', FR_CITIES['ミラノ'])}${sud}
     </svg>
     <p class="fr__desc"><b>${esc(region)}</b>　${esc(FR_DESC[region] || '')}</p>
     <p class="map__note">丸や楕円を押すと、その地方の市に切りかわります。</p>`;

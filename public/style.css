@@ -430,3 +430,13 @@ a { color: inherit; }
 .agenda__t { flex: none; min-width: 6.2em; font-family: var(--num); color: var(--ink-2); }
 .agenda__none { margin: 0; font-size: 14px; color: var(--ink-2); }
 @media (max-width: 640px) { .agenda__day { grid-template-columns: 3em minmax(0, 1fr); } .agenda__day .btn { grid-column: 2; justify-self: start; } }
+
+/* 期間の選択：数字の下の線ではなく、薄い網かけの帯でつなげる */
+.day { position: relative; isolation: isolate; }
+.top .day[data-stay]:not([aria-current="date"]) { box-shadow: none; }
+.day[data-stay]::before { content: ''; position: absolute; inset: 0 -4px 0 0; background: rgba(255, 255, 255, .18); border-radius: 0; pointer-events: none; z-index: -1; }
+.day[data-stay-start]::before { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+.day[data-stay-end]::before { right: 0; border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+/* コモの試合：日付の下に小さな点だけ */
+.day__fc { position: absolute; bottom: 1px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #9fd7a8; opacity: .8; }
+.fc-note { margin: 28px 0 0; font-size: 12px; color: #8a8f98; }
