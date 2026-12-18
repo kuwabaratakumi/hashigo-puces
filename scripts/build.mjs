@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stamp } from './stamp.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-export const REGIONS = ['パリ', 'リヨン', '南仏', 'ボルドー', 'トゥールーズ', 'アルザス'];
+export const REGIONS = ['パリ', 'リヨン', '南仏', 'ボルドー', 'トゥールーズ', 'アルザス', 'ミラノ'];
 export const ZONES = ['中心部', '左岸', '右岸・西', '右岸・北', '右岸・東'];
 // 区 → エリア（このサイトでの分け方）
 const ZONE_OF = { 1: '中心部', 2: '中心部', 3: '中心部', 4: '中心部', 5: '左岸', 6: '左岸', 7: '左岸', 13: '左岸', 14: '左岸', 15: '左岸', 8: '右岸・西', 16: '右岸・西', 17: '右岸・西', 9: '右岸・北', 10: '右岸・北', 18: '右岸・北', 19: '右岸・北', 11: '右岸・東', 12: '右岸・東', 20: '右岸・東' };
@@ -40,7 +40,7 @@ const read = async (f) => parseCsv(await fs.readFile(path.join(root, 'data', f),
 
 async function main() {
   const errors = [];
-  const [markets, events, groups] = await Promise.all([read('markets.csv'), read('events.csv'), read('hashigo.csv')]);
+  const [markets, events, groups, como] = await Promise.all([read('markets.csv'), read('events.csv'), read('hashigo.csv'), read('como.csv')]);
   const meta = JSON.parse(await fs.readFile(path.join(root, 'data', 'events-meta.json'), 'utf8').catch(() => '{}'));
   const keys = new Set(groups.map((g) => g.key)); const ids = new Set();
 
@@ -77,12 +77,18 @@ async function main() {
     return { start: e.start, end: e.end, kinds, place: e.place, arr, zone: ZONE_OF[arr[0]], organizer: e.organizer };
   });
 
+  // コモの試合（ホームのみ。画面では控えめに出す）。time が空なら時間未定
+  const outMatches = como.map((c, i) => {
+    if (!ISO.test(c.date)) errors.push(`como.csv ${i + 2}行目: date は YYYY-MM-DD`);
+    if (c.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(c.time)) errors.push(`como.csv ${i + 2}行目: time は HH:MM か空`);
+    return { date: c.date, time: c.time, opponent: c.opponent, comp: c.comp, home: c.home === '1', source: c.source };
+  });
   const outGroups = groups.map((g) => ({ key: g.key, title: g.title, arrs: g.arrs.split(/[\s,]+/).filter(Boolean).map(Number), note: g.note }));
   if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
   const dir = path.join(root, 'public', 'data');
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, 'puces.json'), JSON.stringify({ builtAt: new Date().toISOString(), regions: REGIONS, zones: ZONES, zoneOf: ZONE_OF, markets: outMarkets, events: outEvents, groups: outGroups, eventsMeta: meta }));
+  await fs.writeFile(path.join(dir, 'puces.json'), JSON.stringify({ builtAt: new Date().toISOString(), regions: REGIONS, zones: ZONES, zoneOf: ZONE_OF, markets: outMarkets, events: outEvents, groups: outGroups, matches: outMatches, eventsMeta: meta }));
   console.log(`常設 ${outMarkets.length}件・単発 ${outEvents.length}件（${outEvents[0]?.start ?? '-'} 〜 ${outEvents.at(-1)?.end ?? '-'}）・はしごエリア ${outGroups.length}件`);
   const v = await stamp();
   console.log(`版番号 ${v.version}（更新: ${v.changed.join(', ') || 'なし'}）`);
