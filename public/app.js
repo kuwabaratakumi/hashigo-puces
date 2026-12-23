@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=e8c5fbfa';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=e8c5fbfa';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=9af8c1cc';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=9af8c1cc';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -52,7 +52,8 @@ function render() {
   // 地方は、その地方の常設だけ。単発・はしごはパリをえらんでいるときだけ
   const data = { ...all, full: all, region: sel.join('・'), sel, markets: all.markets.filter((m) => sel.includes(m.region)), events: paris ? all.events : [], groups: paris ? all.groups : [] };
   if (!VIEWS.includes(state.view)) state.view = 'all';
-  state.zone = sel.flatMap((r) => (state.zonesBy[r] || []).filter((z) => zoneRegion(z) === r));
+  state.zone = []; // エリアでのしぼりこみは使わない（保存されていても無視）
+  // （保存されたエリアは使わない）
   const clampStay = (d) => (d && d >= PERIOD.start && d <= PERIOD.end ? d : '');
   state.stay = { from: clampStay(state.stay.from), to: clampStay(state.stay.to) };
   if (state.stay.from && state.stay.to && state.stay.to < state.stay.from) state.stay = { from: state.stay.to, to: state.stay.from };
@@ -78,7 +79,8 @@ function render() {
   const noArea = state.view === 'saved' || state.view === 'course';
   // エリア欄は本文の上。一括で開閉できる
   const allBtn = `<button type="button" class="btn btn--ghost btn--sm mapall" data-mapall aria-pressed="${state.mapOpen}">エリア欄を${state.mapOpen ? 'すべて閉じる' : 'すべて開く'}</button>`;
-  $('#main').innerHTML = noArea ? body : `${allBtn}${area}${body}`;
+  void allBtn; void area; // エリアの詳細（細かいエリア・地図）は表示しない
+  $('#main').innerHTML = body;
   const cs = document.querySelector('.cals'); if (cs && calScroll) cs.scrollLeft = calScroll;
 }
 
