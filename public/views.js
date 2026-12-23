@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=27227283';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=27227283';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=27227283';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=830146b8';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=830146b8';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=830146b8';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -473,7 +473,7 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
       const attrs = [n ? '' : 'data-empty', w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : '', d === today ? 'data-today' : '', inStay(d) ? 'data-stay' : '', on && d === stay.from ? 'data-from' : '', on && d === stay.to ? 'data-to' : '', d === pick ? 'data-pick' : ''].filter(Boolean).join(' ');
       return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${lv.toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${c.fr ? `${c.it ? 'フランス' : ''}${c.fr}件` : ''}${c.it ? `ミラノ${c.it}件` : ''}${n ? '' : '0件'}${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span>${c.fr ? `<span class="cal__n">${c.fr}<small>件</small></span>` : ''}${c.it ? `<span class="cal__n cal__n--it">${c.it}<small>件</small></span>` : ''}${n ? '' : '<span class="cal__n">–</span>'}</button>`;
     })];
-    return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月<span class="cal__legend">濃いほど多い・<i class="cal__dot"></i>フランス・<i class="cal__dot cal__dot--it"></i>ミラノ</span></h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
+    return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月<span class="cal__legend"><i class="cal__dot"></i>フランス・<i class="cal__dot cal__dot--it"></i>ミラノ</span></h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
   }).join('');
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
