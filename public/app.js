@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=f74d11e1';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=f74d11e1';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=086fe95a';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=086fe95a';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -304,7 +304,10 @@ function bind() {
     const [d, k] = t.dataset.plan.split('|');
     savePlan(d, (l) => (t.checked ? (l.some((x) => x.k === k) ? l : [...l, { k }]) : l.filter((x) => x.k !== k)));
     state.planArmed = false;
+    // 開いているカードは、描きなおしても開いたままにする
+    const openKeys = [...document.querySelectorAll('.agenda__more[open] input[data-plan]')].map((i) => i.dataset.plan);
     const y = window.scrollY; render(); window.scrollTo(0, y);
+    document.querySelectorAll('.agenda__more input[data-plan]').forEach((i) => { if (openKeys.includes(i.dataset.plan)) i.closest('details').open = true; });
     document.querySelector(`[data-plan="${CSS.escape(t.dataset.plan)}"]`)?.focus({ preventScroll: true });
   });
   // 行く予定に、お店や場所を自分で足す

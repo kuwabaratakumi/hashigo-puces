@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=f74d11e1';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=f74d11e1';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=f74d11e1';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=086fe95a';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=086fe95a';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=086fe95a';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -489,7 +489,12 @@ export function viewList(data, { zone, stay }) {
   return calAgenda(data, zone, on ? stay : { from: PERIOD.start, to: PERIOD.end });
 }
 /** 開いたカードの右上に、チェック・☆（もとから）・閉じるボタンを並べる */
-const withTools = (d, key, name, html) => html.replace(/(<article[^>]*>)/, `$1<label class="card__chk card__chk--top" title="行くコースに入れる"><input type="checkbox" data-plan="${d}|${esc(key)}"${isPlanned(d, key) ? ' checked' : ''} aria-label="${esc(name)}を行くコースに入れる"></label><button type="button" class="card__close" data-agenda-close aria-label="閉じる"><i></i></button>`);
+const withTools = (d, key, name, html) => {
+  const chk = `<label class="card__chk card__chk--top" title="行くコースに入れる"><input type="checkbox" data-plan="${d}|${esc(key)}"${isPlanned(d, key) ? ' checked' : ''} aria-label="${esc(name)}を行くコースに入れる"></label>`;
+  const close = '<button type="button" class="card__close" data-agenda-close aria-label="閉じる"><i></i></button>';
+  const h = html.replace(/(<article[^>]*>)/, `$1${close}`);
+  return /<p class="card__when">/.test(h) ? h.replace('<p class="card__when">', `<p class="card__when">${chk}`) : h.replace(close, close + chk);
+};
 // 一覧から外した行（スワイプ）と、たたんだ日。app.js が持つ
 let HIDDEN = {}, CLOSED = {};
 export const setListState = (h, c) => { HIDDEN = h; CLOSED = c; };

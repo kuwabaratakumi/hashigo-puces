@@ -654,3 +654,8 @@ a { color: inherit; }
 .sw::after { content: ""; position: absolute; top: 2px; left: 16px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
 .agenda__day[data-closed] .sw { background: #c3c8d0; }
 .agenda__day[data-closed] .sw::after { left: 2px; }
+
+.card__chk--top { position: static; display: inline-flex; align-items: center; border: 0; background: transparent; padding: 0; margin-right: 8px; vertical-align: middle; }
+.card__chk--top input { width: 18px; height: 18px; }
+.agenda__more .card { padding-right: 100px; }
+.top__inner { padding-bottom: 8px; }
