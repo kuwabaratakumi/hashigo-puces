@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=c30d74de';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=c30d74de';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=e8c5fbfa';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=e8c5fbfa';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -76,9 +76,9 @@ function render() {
     return h;
   }).join('');
   const noArea = state.view === 'saved' || state.view === 'course';
-  // パソコンでは、左に本文・右にエリアを並べる。エリアの欄は一括で開閉できる
+  // エリア欄は本文の上。一括で開閉できる
   const allBtn = `<button type="button" class="btn btn--ghost btn--sm mapall" data-mapall aria-pressed="${state.mapOpen}">エリア欄を${state.mapOpen ? 'すべて閉じる' : 'すべて開く'}</button>`;
-  $('#main').innerHTML = noArea ? body : `<div class="split"><div class="split__main">${body}</div><aside class="split__side" aria-label="エリア">${allBtn}${area}</aside></div>`;
+  $('#main').innerHTML = noArea ? body : `${allBtn}${area}${body}`;
   const cs = document.querySelector('.cals'); if (cs && calScroll) cs.scrollLeft = calScroll;
 }
 

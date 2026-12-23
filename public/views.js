@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=c30d74de';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=c30d74de';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=c30d74de';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=e8c5fbfa';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=e8c5fbfa';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=e8c5fbfa';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -294,7 +294,7 @@ export function viewAll(data, today, state) {
 export function viewEvents(data, today, { zone }) {
   const list = inPeriod(data.events, today).filter((e) => inZone(zone, e.zone));
   const meta = data.eventsMeta;
-  const lead = `<p class="lead">パリ市の一覧に載っている、2027年1月1日〜2月末の単発の市です${meta.pageUpdated ? `（一覧の更新日 ${esc(meta.pageUpdated)}）` : ''}。1〜2月は、もともと少ない時期です。</p>`;
+  const lead = '';
   if (!list.length) return lead + '<p class="empty">これからの予定は、まだ一覧に出ていません</p>';
   const months = new Map();
   for (const e of list) { const ym = (e.start < PERIOD.start ? PERIOD.start : e.start).slice(0, 7); if (!months.has(ym)) months.set(ym, []); months.get(ym).push(e); }
@@ -305,7 +305,7 @@ export function viewEvents(data, today, { zone }) {
 export function viewMarkets(data, { zone }) {
   const list = data.markets.filter((m) => inZone(zone, m.zone));
   if (!list.length) return '<p class="empty">このエリアの常設の蚤の市は、まだ登録していません</p>';
-  return `<p class="lead">毎週・月決まった曜日に開く蚤の市です。祝日、長期休みでは時間が変わる場合があります。</p>` + grid(list.map((m) => marketCard(m, null)));
+  return grid(list.map((m) => marketCard(m, null)));
 }
 
 /* ---------- フランス全体の地図（右上のメニューから開く） ---------- */
