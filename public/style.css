@@ -641,3 +641,16 @@ a { color: inherit; }
 .agenda__more[open] > summary::after { content: ""; }
 .agenda__hidden { margin: 0 0 8px; }
 .agenda__more .card { user-select: text; }
+
+/* 開いたカード：チェック・☆・閉じるを右上に（閉じるは☆の右） */
+.agenda__list li:has(.agenda__more[open]) > .agenda__chk { display: none; }
+.agenda__more > .card .star { position: absolute; top: 10px; right: 54px; }
+.card__close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--soft-line); background: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.card__close i { width: 9px; height: 9px; border-left: 2px solid var(--ink-2); border-top: 2px solid var(--ink-2); transform: rotate(45deg) translate(1px, 1px); }
+.card__chk--top { top: 11px; bottom: auto; right: 94px; padding: 5px; }
+.agenda__more .card { padding-right: 140px; }
+/* 日付の右：オン／オフのスイッチ（カードの閉じるボタンとは別の見た目） */
+.sw { position: relative; flex: none; margin-left: auto; width: 34px; height: 20px; border-radius: 999px; background: var(--accent); transition: background .15s; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 16px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.agenda__day[data-closed] .sw { background: #c3c8d0; }
+.agenda__day[data-closed] .sw::after { left: 2px; }
