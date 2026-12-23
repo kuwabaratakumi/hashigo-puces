@@ -1,12 +1,12 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=7bef6c24';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=7bef6c24';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=36aa55a3';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=36aa55a3';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 保存できなくても表示は続ける */ } },
 };
-const VIEWS = ['all', 'day', 'hashigo', 'saved', 'course', 'best', 'calendar'];
+const VIEWS = ['all', 'list', 'day', 'hashigo', 'saved', 'course', 'best', 'calendar'];
 const state = {
   data: null,
   view: 'calendar', // 開いたときはいつもカレンダーから
@@ -70,6 +70,7 @@ function render() {
     : state.view === 'course' ? viewCourse(all, state)
     : state.view === 'best' ? viewBest(data, state)
     : state.view === 'calendar' ? viewCalendar(data, today, state)
+    : state.view === 'list' ? viewList(data, state)
     : viewAll(data, today, state);
   // ★ メモの画面はエリアでしぼらないので、地図は出さない。地図はパリだけ
   const area = sel.map((r, i) => {
@@ -80,8 +81,15 @@ function render() {
   // エリア欄は本文の上。一括で開閉できる
   const allBtn = `<button type="button" class="btn btn--ghost btn--sm mapall" data-mapall aria-pressed="${state.mapOpen}">エリア欄を${state.mapOpen ? 'すべて閉じる' : 'すべて開く'}</button>`;
   void allBtn; void area; // エリアの詳細（細かいエリア・地図）は表示しない
-  $('#main').innerHTML = body;
-  const cs = document.querySelector('.cals'); if (cs && calScroll) cs.scrollLeft = calScroll;
+  // 表示の切りかえ：カレンダー（はじめの画面）・リスト・カード
+  const seg = ['calendar', 'list', 'all'].includes(state.view)
+    ? `<div class="seg" role="group" aria-label="表示の切りかえ">${[['calendar', 'カレンダー'], ['list', 'リスト'], ['all', 'カード']].map(([v, t]) => `<button type="button" data-view="${v}" aria-pressed="${state.view === v}">${t}</button>`).join('')}</div>` : '';
+  $('#main').innerHTML = seg + body;
+  const cs = document.querySelector('.cals');
+  if (cs) {
+    if (!state.calInit) { state.calInit = true; cs.scrollLeft = cs.clientWidth * (cs.children.length - 1); } // はじめは2月
+    else if (calScroll) cs.scrollLeft = calScroll;
+  }
 }
 
 function toggleFav(btn) {

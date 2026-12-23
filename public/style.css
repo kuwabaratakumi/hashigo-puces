@@ -586,3 +586,9 @@ a { color: inherit; }
 .agenda__list li[data-region] { border-left: 3px solid var(--rc); padding-left: 6px; background: var(--rt); border-radius: 4px; }
 .regionbar .chip--region[data-region] { background: var(--rt); border-color: var(--rc); color: var(--ink); }
 .regionbar .chip--region[data-region][aria-pressed="true"] { background: var(--rc); border-color: var(--rc); color: #fff; }
+
+.seg { display: inline-flex; border: 1px solid var(--soft-line); border-radius: 999px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 6px 16px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.periodbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+.cals { align-items: flex-start; }
