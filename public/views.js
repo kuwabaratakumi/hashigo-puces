@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=c9789c8f';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=c9789c8f';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=c9789c8f';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=75703655';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=75703655';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=75703655';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -72,13 +72,13 @@ export function marketCard(m, hours) {
       <p class="card__when">${hours ? `${hm(hours.open)}〜${hm(hours.close)}` : m.dates ? '決まった日だけ' : '毎週'}${guess}</p>
       <h3 class="card__name">${esc(m.name)}</h3>
       <p class="card__fr" lang="fr">${esc(m.nameFr)}</p>
-      <div class="card__badges"><span class="pill pill--market">常設</span><span class="pill pill--kind">${esc(m.kind)}</span></div>
+      <div class="card__badges"><span class="pill pill--market">常設</span>${m.region === 'パリ' && /750(\d\d)\b/.test(m.address) ? `<span class="pill pill--kind">${Number(/750(\d\d)\b/.exec(m.address)[1])}区</span>` : ''}<span class="pill pill--kind">${esc(m.kind)}</span></div>
     </div>
     ${m.dates ? '' : weekRow(m)}
     <dl class="card__meta">
       ${hours && hours.note ? `<div><dt>注意</dt><dd>${esc(hours.note)}</dd></div>` : ''}
       <div><dt>場所</dt><dd>${esc(m.area)} ・ <span lang="fr">${esc(m.address)}</span></dd></div>
-      ${m.metro ? `<div><dt>${m.region === 'パリ' ? '駅' : '最寄り'}</dt><dd>${esc(m.metro)}</dd></div>` : ''}
+      ${m.metro ? `<div><dt>最寄駅</dt><dd>${esc(m.metro)}</dd></div>` : ''}
       ${m.dates ? `<div><dt>開催日</dt><dd>${datesText(m)}</dd></div>` : ''}
       ${hours ? '' : `<div><dt>時間</dt><dd>${weekText(m)}</dd></div>`}
       ${m.note ? `<div><dt>補足</dt><dd>${esc(m.note)}</dd></div>` : ''}
@@ -103,10 +103,11 @@ export function eventCard(e, sourceUrl) {
     <div class="card__head">
       <p class="card__when">${range(e.start, e.end)}</p>
       <h3 class="card__name" lang="fr">${esc(e.place)}</h3>
-      <div class="card__badges"><span class="pill pill--event">単発</span><span class="pill pill--kind">${esc(kinds)}</span></div>
+      <div class="card__badges"><span class="pill pill--event">単発</span><span class="pill pill--kind">${arrText(e.arr)}</span><span class="pill pill--kind">${esc(kinds)}</span></div>
     </div>
     <dl class="card__meta">
       <div><dt>場所</dt><dd>${arrText(e.arr)}</dd></div>
+      <div><dt>最寄駅</dt><dd>${e.metro ? esc(e.metro) : '地図で確認してください'}</dd></div>
       <div><dt>時間</dt><dd>一覧に記載なし（下の「時間をさがす」で確認）</dd></div>
       ${e.organizer ? `<div><dt>主催</dt><dd lang="fr">${esc(e.organizer)}</dd></div>` : ''}
     </dl>

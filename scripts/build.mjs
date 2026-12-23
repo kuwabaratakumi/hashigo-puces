@@ -66,6 +66,7 @@ async function main() {
     return { id: m.id, region: m.region, name: m.name, nameFr: m.name_fr, kind: m.kind, zone: m.zone, area: m.area, address: m.address, metro: m.metro, hours, ...(dates && { dates }), status: m.status, url: m.official_url, hashigo: m.hashigo, note: m.note, source: m.source };
   });
 
+  const evMetro = JSON.parse(await fs.readFile(path.join(root, 'data', 'event-metro.json'), 'utf8').catch(() => '{}'));
   const outEvents = events.map((e, i) => {
     const bad = (msg) => errors.push(`events.csv ${i + 2}行目: ${msg}`);
     if (!ISO.test(e.start) || !ISO.test(e.end)) bad('日付は YYYY-MM-DD');
@@ -74,7 +75,7 @@ async function main() {
     if (!kinds.every((k) => KINDS.has(k))) bad(`kind が不正 (${e.kind})`);
     const arr = e.arr.split(/\s+/).filter(Boolean).map(Number);
     if (!arr.length || !arr.every((n) => ZONE_OF[n])) bad(`arr が不正 (${e.arr})`);
-    return { start: e.start, end: e.end, kinds, place: e.place, arr, zone: ZONE_OF[arr[0]], organizer: e.organizer };
+    return { start: e.start, end: e.end, kinds, place: e.place, arr, zone: ZONE_OF[arr[0]], organizer: e.organizer, metro: evMetro[e.place] || '' };
   });
 
   // コモの試合（ホームのみ。画面では控えめに出す）。time が空なら時間未定
