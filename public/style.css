@@ -536,3 +536,10 @@ a { color: inherit; }
 .chip--region[data-region="ミラノ"][aria-pressed="true"] { background: #d9f5e1; color: #17653a; border-color: #d9f5e1; }
 .cal__n--it { background: #1f8a4c; }
 .cal__day:has(.cal__n--it) { gap: 2px; }
+
+.top > .frpanel { width: min(560px, calc(100vw - 16px)); max-height: calc(100vh - 90px); overflow-y: auto; }
+.frpanel .plan-sec { border: 0; padding: 10px 0 0; margin: 10px 0 0; border-top: 1px solid var(--soft-line); border-radius: 0; background: transparent; }
+.cal__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.cal__legend { font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+.cal__dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin: 0 3px 0 0; vertical-align: baseline; }
+.cal__dot--it { background: #1f8a4c; }

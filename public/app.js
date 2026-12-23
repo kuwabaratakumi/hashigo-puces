@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=6aab0ec2';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=6aab0ec2';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=ce859c30';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=ce859c30';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -58,8 +58,8 @@ function render() {
   if (!state.date || state.date < PERIOD.start || state.date > PERIOD.end) state.date = clampToPeriod(today);
   document.querySelectorAll('.iconbtn[data-view]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)) });
   $('#regions').innerHTML = parisRow(all, sel) + regionChips(all, sel);
-  $('#days').innerHTML = dayStrip(data, today, state.date, state.zone, state.stay, state.view, state.pick);
-  const fp = $('#frpanel'); fp.innerHTML = favPanel(all); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel));
+  $('#days').hidden = true; // ヘッダーの日付は出さない
+  const fp = $('#frpanel'); fp.innerHTML = favPanel(all, state.stay, state.planArmed); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel));
   $('#fold').hidden = state.fold; $('#foldbtn').setAttribute('aria-expanded', String(!state.fold));
   $('#menu').hidden = !state.menu; $('#menubtn').setAttribute('aria-expanded', String(state.menu));
   const body = state.view === 'hashigo' ? viewHashigo(data, state)

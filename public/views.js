@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=6aab0ec2';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=6aab0ec2';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=6aab0ec2';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=ce859c30';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=ce859c30';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=ce859c30';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -257,7 +257,7 @@ function stayForm(stay, open, periods = []) {
   const same = (p) => p.from === stay.from && p.to === stay.to;
   const chips = periods.map((p) => `<span class="pchip${same(p) ? ' is-on' : ''}"><button type="button" class="pchip__go" data-period="${esc(p.from)}|${esc(p.to)}">${md(p.from)}〜${md(p.to)}</button><button type="button" class="pchip__del" data-period-del="${esc(p.from)}|${esc(p.to)}" aria-label="${md(p.from)}〜${md(p.to)} を消す">×</button></span>`).join('');
   return `<details class="stay" id="staybox" ${open ? 'open' : ''}>
-    <summary><span class="stay__ttl">フランスにいる期間</span><span class="mapbox__now">${on ? `${md(stay.from)}〜${md(stay.to)}` : '未選択'}</span></summary>
+    <summary><span class="stay__ttl">買い付け期間</span><span class="mapbox__now">${on ? `${md(stay.from)}〜${md(stay.to)}` : '未選択'}</span></summary>
     <div class="stay__body">
       <div class="stay__row">
         <input type="date" id="stayFrom" aria-label="着く日" min="${PERIOD.start}" max="${PERIOD.end}" value="${esc(stay.from || '')}">
@@ -266,7 +266,6 @@ function stayForm(stay, open, periods = []) {
         ${on && !periods.some(same) ? '<button type="button" class="btn btn--ghost btn--sm" data-period-save>この期間を保存</button>' : ''}
       </div>
       ${chips ? `<div class="stay__saved"><span class="stay__label">保存した期間</span>${chips}</div>` : ''}
-      <p class="stay__hint">上の日付で、始まりと終わりの日をドラッグすると期間を選べます。</p>
     </div>
   </details>`;
 }
@@ -335,7 +334,7 @@ export function franceMap(data, region) {
       ${pin('パリ', FR_CITIES['パリ'])}${pin('リヨン', FR_CITIES['リヨン'])}${pin('ボルドー', FR_CITIES['ボルドー'])}${pin('トゥールーズ', FR_CITIES['トゥールーズ'])}${pin('アルザス', FR_CITIES['アルザス'])}${pin('ミラノ', FR_CITIES['ミラノ'])}${sud}
     </svg>
     <p class="fr__desc"><b>${esc(region)}</b>　${esc(FR_DESC[region] || '')}</p>
-    <p class="map__note">丸や楕円を押すと、その地方の市に切りかわります。</p>`;
+    `;
 }
 
 /** 地図に立てるピン：その日に開く常設と単発。常設は番地に近い緯度経度、単発は区の中心 */
@@ -371,7 +370,7 @@ export function regionAreas(data, region, zone, open) {
   const keys = ['すべて', ...zs].map((z) => `<button type="button" class="map__key map__key--town" data-zone="${esc(z)}" data-zr="${esc(region)}" aria-pressed="${z === 'すべて' ? !zl(zone).some((x) => ZR[x] === region) : zl(zone).includes(z)}">${esc(z)}${z === 'すべて' ? '' : `<span class="chip__n">${count(z)}</span>`}</button>`).join('');
   return `<details class="mapbox" id="mapbox" ${open ? 'open' : ''}>
     <summary>${esc(region)}のエリア<span class="mapbox__now">${nowText(zone, region)}</span></summary>
-    <div class="mapbox__body"><div class="map__legend map__legend--towns">${keys}<p class="map__note">町や地区のボタンを押すと、その場所の市だけを表示します。いくつでも選べます。もう一度押すと外れます。</p></div></div>
+    <div class="mapbox__body"><div class="map__legend map__legend--towns">${keys}</div></div>
   </details>`;
 }
 export function zoneMap(data, zone, open, date) {
@@ -387,7 +386,7 @@ export function zoneMap(data, zone, open, date) {
   return `<details class="mapbox" id="mapbox" ${open ? 'open' : ''}>
     <summary>パリのエリア<span class="mapbox__now">${nowText(zone, 'パリ')}</span></summary>
     <div class="mapbox__body">
-      <div class="map__legend">${legend}<p class="map__note">数字は区。ピンは、えらんだ日に開く市（常設と単発）です。常設は住所の近く、単発は区の中心に立てています。サン＝トゥアンは「右岸・北」に入れています。</p></div>
+      <div class="map__legend">${legend}</div>
       <svg class="map" viewBox="-4 -30 ${MAP_W + 8} ${MAP_H + 34}" role="group" aria-label="パリ20区の地図。区やピンを押すとエリアをえらべます">${paths}${nums}${pins}</svg>
     </div>
   </details>`;
@@ -480,14 +479,14 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
       const attrs = [n ? '' : 'data-empty', w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : '', d === today ? 'data-today' : '', inStay(d) ? 'data-stay' : '', on && d === stay.from ? 'data-from' : '', on && d === stay.to ? 'data-to' : '', d === pick ? 'data-pick' : ''].filter(Boolean).join(' ');
       return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${lv.toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${c.fr ? `${c.it ? 'フランス' : ''}${c.fr}件` : ''}${c.it ? `ミラノ${c.it}件` : ''}${n ? '' : '0件'}${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span>${c.fr ? `<span class="cal__n">${c.fr}<small>件</small></span>` : ''}${c.it ? `<span class="cal__n cal__n--it">${c.it}<small>件</small></span>` : ''}${n ? '' : '<span class="cal__n">–</span>'}</button>`;
     })];
-    return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月</h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
+    return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月<span class="cal__legend">濃いほど多い・<i class="cal__dot"></i>フランス・<i class="cal__dot cal__dot--it"></i>ミラノ</span></h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
   }).join('');
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
-    : '<p class="lead">日付を2回押すと、1回目が始まり、2回目が終わりの日になります。色が濃い日ほど開く市が多く、「3件」はその日に開く市（常設＋単発）の数です。ミラノは別の色で、フランスとは足さずに出します。</p>';
+    : '';
   const janBtn = `<button type="button" class="btn btn--ghost btn--sm janbtn" data-hidejan aria-pressed="${hideJan}">${hideJan ? '1月を表示する' : '1月を隠す'}</button>`;
-  const head = `<h2 class="section__title">カレンダー</h2>`;
-  return head + stayForm(stay, stayOpen, periods) + hint + janBtn + `<div class="cals">${cal}</div>` + planSection(data.full || data, stay, planArmed) + (on ? calAgenda(data, zone, stay) : '');
+  const head = '';
+  return head + stayForm(stay, stayOpen, periods) + hint + janBtn + `<div class="cals">${cal}</div>` + (on ? calAgenda(data, zone, stay) : '');
 }
 /** カレンダーの下：えらんだ期間の日ごとの予定（名前と時間だけ。くわしくは「この日を見る」） */
 function calAgenda(data, zone, stay) {
@@ -497,7 +496,6 @@ function calAgenda(data, zone, stay) {
   const total = rows.filter((r) => r.items.length).length;
   return `<div class="summary"><p><b class="num">${mdw(stay.from)}</b> 〜 <b class="num">${mdw(stay.to)}</b>（${days.length}日間）　市が開く日 <b class="num">${total}</b></p></div>`
     + stale(data, stay.to)
-    + '<p class="lead">行きたい市の「行く」にチェックを入れると、下の「行く予定」にまとまり、ルートが見られます。</p>'
     + `<ol class="agenda">${rows.map(({ d, items }) => {
       const w = weekday(d);
       const list = items.length
@@ -636,15 +634,14 @@ export function favPlaces(full) {
   return out;
 }
 /** ヘッダーの地図ボタンで開く欄 */
-export function favPanel(full) {
+export function favPanel(full, stay = { from: '', to: '' }, armed = false) {
   const ps = favPlaces(full);
   const head = '<div class="frpanel__head"><b>お気に入りをGoogleマップで見る</b><button type="button" class="frpanel__close" data-frclose aria-label="とじる">×</button></div>';
-  if (!ps.length) return head + '<p class="fr__desc">まだお気に入りがありません。市のカードの ☆ を押すと、ここに出ます。</p>';
+  if (!ps.length) return head + '<p class="fr__desc">まだお気に入りがありません。市のカードの ☆ を押すと、ここに出ます。</p>' + planSection(full, stay, armed);
   const groups = [ps.filter((x) => x.region === 'パリ'), ps.filter((x) => x.region !== 'パリ')];
   const routes = groups.map((g, i) => (g.length < 2 ? [] : planRoutes(g, i === 0 ? 'walking' : 'driving').map((u, n, a) => `<a class="btn btn--ghost btn--sm" href="${esc(u)}" target="_blank" rel="noopener">${i === 0 ? 'パリ' : 'パリ以外'}を順にまわるルート${a.length > 1 ? ` ${n + 1}` : ''}</a>`))).flat();
   return head + `<ul class="favmap">${ps.map((x) => `<li><a href="${esc(gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><small>${esc(x.region)}${x.note ? `・${esc(x.note)}` : ''}</small></a></li>`).join('')}</ul>
-    <div class="course__links">${routes.join('')}<button type="button" class="btn btn--ghost btn--sm" data-fav-csv>マイマップ用CSV</button></div>
-    <p class="map__note">名前を押すとGoogleマップでその場所を開きます。まとめて地図に載せるときは、CSVをGoogleマイマップに取りこんでください。</p>`;
+    <div class="course__links">${routes.join('')}<button type="button" class="btn btn--ghost btn--sm" data-fav-csv>マイマップ用CSV</button></div>` + planSection(full, stay, armed);
 }
 export function favCsv(full) {
   const rows = [['名前', '住所', '地方', 'メモ'], ...favPlaces(full).map((x) => [x.name, x.addr, x.region, x.note])];
