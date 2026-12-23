@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=36aa55a3';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=36aa55a3';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=e5e36db6';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=e5e36db6';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -10,7 +10,8 @@ const VIEWS = ['all', 'list', 'day', 'hashigo', 'saved', 'course', 'best', 'cale
 const state = {
   data: null,
   view: 'calendar', // 開いたときはいつもカレンダーから
-  hideJan: store.get('hashigo-puces:hideJan', false),
+  hideJan: false,
+  display: store.get('hashigo-puces:display', 'list'), // 選んだ期間の見せ方：list / card
   region: store.get('hashigo-puces:region', 'パリ'),
   regions: store.get('hashigo-puces:regions', null), // えらんでいる地方（いくつでも）
   zonesBy: store.get('hashigo-puces:zones', null) || (() => { const z = store.get('hashigo-puces:zone', 'すべて'); return z && z !== 'すべて' ? { パリ: [z] } : {}; })(),
@@ -51,7 +52,7 @@ function render() {
   setZoneRegions({ ...Object.fromEntries(all.zones.map((z) => [z, 'パリ'])), ...Object.fromEntries(Object.entries(all.regionZones || {}).flatMap(([r, zs]) => zs.map((z) => [z, r]))) });
   // 地方は、その地方の常設だけ。単発・はしごはパリをえらんでいるときだけ
   const data = { ...all, full: all, region: sel.join('・'), sel, markets: all.markets.filter((m) => sel.includes(m.region)), events: paris ? all.events : [], groups: paris ? all.groups : [] };
-  if (!VIEWS.includes(state.view)) state.view = 'all';
+  if (!VIEWS.includes(state.view)) state.view = 'calendar';
   state.zone = []; // エリアでのしぼりこみは使わない（保存されていても無視）
   // （保存されたエリアは使わない）
   const clampStay = (d) => (d && d >= PERIOD.start && d <= PERIOD.end ? d : '');
@@ -81,10 +82,7 @@ function render() {
   // エリア欄は本文の上。一括で開閉できる
   const allBtn = `<button type="button" class="btn btn--ghost btn--sm mapall" data-mapall aria-pressed="${state.mapOpen}">エリア欄を${state.mapOpen ? 'すべて閉じる' : 'すべて開く'}</button>`;
   void allBtn; void area; // エリアの詳細（細かいエリア・地図）は表示しない
-  // 表示の切りかえ：カレンダー（はじめの画面）・リスト・カード
-  const seg = ['calendar', 'list', 'all'].includes(state.view)
-    ? `<div class="seg" role="group" aria-label="表示の切りかえ">${[['calendar', 'カレンダー'], ['list', 'リスト'], ['all', 'カード']].map(([v, t]) => `<button type="button" data-view="${v}" aria-pressed="${state.view === v}">${t}</button>`).join('')}</div>` : '';
-  $('#main').innerHTML = seg + body;
+  $('#main').innerHTML = body;
   const cs = document.querySelector('.cals');
   if (cs) {
     if (!state.calInit) { state.calInit = true; cs.scrollLeft = cs.clientWidth * (cs.children.length - 1); } // はじめは2月
@@ -144,7 +142,7 @@ function act(t) {
     const { from, to } = state.stay;
     if (from && to && !state.periods.some((p) => p.from === from && p.to === to)) { state.periods = [...state.periods, { from, to }].sort((a, b) => a.from.localeCompare(b.from)); store.set('hashigo-puces:periods', state.periods); }
   } else if (t.dataset.period) {
-    const [from, to] = t.dataset.period.split('|'); state.stay = { from, to }; state.view = state.view === 'calendar' ? 'calendar' : 'hashigo'; state.pick = ''; store.set('hashigo-puces:stay', state.stay);
+    const [from, to] = t.dataset.period.split('|'); state.stay = { from, to }; state.view = 'calendar'; state.pick = ''; store.set('hashigo-puces:stay', state.stay);
   } else if (t.dataset.periodDel) {
     state.periods = state.periods.filter((p) => `${p.from}|${p.to}` !== t.dataset.periodDel); store.set('hashigo-puces:periods', state.periods);
   }
@@ -173,10 +171,11 @@ function act(t) {
   else if ('areamap' in t.dataset) {
     // 下の「パリのエリアからえらぶ」を開いて、そこまで流す
     state.mapOpen = true; store.set('hashigo-puces:map', true);
-    if (state.view === 'saved' || state.view === 'course') state.view = 'all';
+    if (state.view === 'saved' || state.view === 'course') state.view = 'calendar';
     render();
     $('#mapbox')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
   }
+  else if (t.dataset.display) { state.display = t.dataset.display; store.set('hashigo-puces:display', state.display); }
   else if ('mapall' in t.dataset) { state.mapOpen = !state.mapOpen; store.set('hashigo-puces:map', state.mapOpen); }
   else if (t.dataset.calnav) { const c = document.querySelector('.cals'); c?.scrollBy({ left: Number(t.dataset.calnav) * c.clientWidth, behavior: 'smooth' }); return; }
   else if (t.dataset.zone) {
@@ -201,7 +200,7 @@ function act(t) {
 }
 
 function bind() {
-  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-fav-csv],[data-mapall],[data-calnav],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
+  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-fav-csv],[data-mapall],[data-display],[data-calnav],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.menu = false; return render(); }
     if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; return render(); }
@@ -242,7 +241,7 @@ function bind() {
     if (!moved || from === to) return;
     suppress = true; setTimeout(() => { suppress = false; }, 0);
     const [a, b] = [from, to].sort();
-    state.stay = { from: a, to: b }; if (state.view !== 'calendar') state.view = 'hashigo'; state.pick = '';
+    state.stay = { from: a, to: b }; state.view = 'calendar'; state.pick = '';
     store.set('hashigo-puces:stay', state.stay);
     render(); $('#main').scrollIntoView({ block: 'start' });
   };

@@ -592,3 +592,5 @@ a { color: inherit; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .periodbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
 .cals { align-items: flex-start; }
+.top__inner { justify-content: flex-start; gap: 10px; }
+.top__inner .brand { margin-right: auto; }
