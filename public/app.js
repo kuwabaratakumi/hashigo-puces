@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=234d5775';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, setSaved, setZones, starLabel, esc } from './views.js?v=234d5775';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=de0614e1';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=de0614e1';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -11,7 +11,9 @@ const state = {
   data: null,
   view: 'all', // 開いたときはいつも全日程から
   region: store.get('hashigo-puces:region', 'パリ'),
-  zone: store.get('hashigo-puces:zone', 'すべて'),
+  zonesBy: store.get('hashigo-puces:zones', null) || (() => { const z = store.get('hashigo-puces:zone', 'すべて'); return z && z !== 'すべて' ? { パリ: [z] } : {}; })(),
+  zone: [], // いま見ている地方で、えらんでいるエリア（空なら すべて）
+  planArmed: false,
   mapOpen: store.get('hashigo-puces:map', true),
   frPanel: false,
   fold: store.get('hashigo-puces:fold', false),
@@ -30,6 +32,9 @@ const saved = {
   note: store.get('hashigo-puces:note', ''),
 };
 setSaved(saved);
+// 行く予定：{ '2027-01-09': [{ k: 市のid }, { k: 'c:…', n, a, r }] }
+let plan = store.get('hashigo-puces:plan', {});
+setPlan(plan);
 const $ = (s, el = document) => el.querySelector(s);
 
 function render() {
@@ -39,15 +44,16 @@ function render() {
   if (!all.regions.includes(state.region)) state.region = 'パリ';
   const paris = state.region === 'パリ';
   // 地方は、その地方の常設だけを見せる（単発・はしご・エリアはパリだけ）
-  const data = { ...all, region: state.region, markets: all.markets.filter((m) => m.region === state.region), events: paris ? all.events : [], groups: paris ? all.groups : [] };
+  const data = { ...all, full: all, region: state.region, markets: all.markets.filter((m) => m.region === state.region), events: paris ? all.events : [], groups: paris ? all.groups : [] };
   if (!VIEWS.includes(state.view)) state.view = 'all';
-  if (!paris || (state.zone !== 'すべて' && !all.zones.includes(state.zone))) state.zone = 'すべて';
+  const valid = paris ? all.zones : (all.regionZones?.[state.region] || []);
+  state.zone = (state.zonesBy[state.region] || []).filter((z) => valid.includes(z));
   const clampStay = (d) => (d && d >= PERIOD.start && d <= PERIOD.end ? d : '');
   state.stay = { from: clampStay(state.stay.from), to: clampStay(state.stay.to) };
   if (state.stay.from && state.stay.to && state.stay.to < state.stay.from) state.stay = { from: state.stay.to, to: state.stay.from };
   if (!state.date || state.date < PERIOD.start || state.date > PERIOD.end) state.date = clampToPeriod(today);
   document.querySelectorAll('.iconbtn[data-view]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)) });
-  $('#regions').innerHTML = parisRow(all, state.region, state.zone) + regionChips(all, state.region);
+  $('#regions').innerHTML = parisRow(all, state.region, state.zone) + regionChips(all, state.region, state.zone);
   $('#days').innerHTML = dayStrip(data, today, state.date, state.zone, state.stay, state.view, state.pick);
   const fp = $('#frpanel'); fp.innerHTML = franceMap(all, state.region); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel));
   $('#fold').hidden = state.fold; $('#foldbtn').setAttribute('aria-expanded', String(!state.fold));
@@ -60,7 +66,10 @@ function render() {
     : state.view === 'calendar' ? viewCalendar(data, today, state)
     : viewAll(data, today, state);
   // ★ メモの画面はエリアでしぼらないので、地図は出さない。地図はパリだけ
-  $('#main').innerHTML = (state.view === 'saved' || state.view === 'course' ? '' : paris ? zoneMap(data, state.zone, state.mapOpen, state.date) : '') + body;
+  const area = paris ? zoneMap(data, state.zone, state.mapOpen, state.date) : regionAreas(data, state.region, state.zone, state.mapOpen);
+  const noArea = state.view === 'saved' || state.view === 'course';
+  // カレンダーは、パソコンでは左にカレンダー・右にエリアを並べる
+  $('#main').innerHTML = noArea ? body : state.view === 'calendar' ? `<div class="split"><div class="split__main">${body}</div><aside class="split__side" aria-label="エリア">${area}</aside></div>` : area + body;
 }
 
 function toggleFav(btn) {
@@ -78,6 +87,17 @@ function toggleFav(btn) {
   });
 }
 
+function savePlan(d, fn) {
+  const next = fn(plan[d] || []);
+  if (next.length) plan[d] = next; else delete plan[d];
+  store.set('hashigo-puces:plan', plan); setPlan(plan);
+}
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 function act(t) {
   if (t.dataset.fav) return toggleFav(t);
   if (t.dataset.favReset) {
@@ -131,14 +151,28 @@ function act(t) {
     render();
     $('#mapbox')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
   }
-  else if (t.dataset.zone) { state.zone = state.zone === t.dataset.zone ? 'すべて' : t.dataset.zone; store.set('hashigo-puces:zone', state.zone); }
+  else if (t.dataset.zone) {
+    const z = t.dataset.zone, cur = state.zonesBy[state.region] || [];
+    state.zonesBy[state.region] = z === 'すべて' ? [] : cur.includes(z) ? cur.filter((x) => x !== z) : [...cur, z];
+    store.set('hashigo-puces:zones', state.zonesBy);
+  }
+  else if (t.dataset.planDel) { const [d, k] = t.dataset.planDel.split('|'); savePlan(d, (l) => l.filter((x) => x.k !== k)); }
+  else if (t.dataset.planClear) {
+    if (t.dataset.planClear === 'go') { plan = {}; store.set('hashigo-puces:plan', plan); setPlan(plan); state.planArmed = false; } else state.planArmed = t.dataset.planClear === 'arm';
+  }
+  else if ('planCsv' in t.dataset) { download('puces-plan.csv', planCsv(state.data), 'text/csv;charset=utf-8'); return; }
+  else if ('planCopy' in t.dataset) {
+    const txt = planText(state.data);
+    navigator.clipboard?.writeText(txt).then(() => { t.textContent = 'コピーしました'; setTimeout(() => { t.textContent = '予定をコピー'; }, 1800); }, () => { t.textContent = 'コピーできませんでした'; });
+    return;
+  }
   else return;
   render();
   if ((t.dataset.date || t.dataset.goto) && state.view === 'day') $('#main').scrollIntoView({ block: 'start' });
 }
 
 function bind() {
-  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
+  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#foldbtn')) { state.fold = !state.fold; state.frPanel = false; store.set('hashigo-puces:fold', state.fold); return render(); }
     if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.menu = false; return render(); }
@@ -198,6 +232,26 @@ function bind() {
   strip.addEventListener('touchmove', (e) => { if (drag?.touch) { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); startRoll(); } else clearTimeout(hold); }, { passive: false });
   strip.addEventListener('touchend', () => { clearTimeout(hold); if (drag?.touch) { const moved = drag.moved; finish(); if (moved) suppress = true, setTimeout(() => { suppress = false; }, 400); } });
   strip.addEventListener('touchcancel', () => { clearTimeout(hold); drag = null; strip.querySelectorAll('.day[data-drag]').forEach((d) => d.removeAttribute('data-drag')); });
+  // 行く予定：カレンダーの「行く」のチェック。描きなおしても、チェックの場所にもどる
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t.dataset?.plan) return;
+    const [d, k] = t.dataset.plan.split('|');
+    savePlan(d, (l) => (t.checked ? (l.some((x) => x.k === k) ? l : [...l, { k }]) : l.filter((x) => x.k !== k)));
+    state.planArmed = false;
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+    document.querySelector(`[data-plan="${CSS.escape(t.dataset.plan)}"]`)?.focus({ preventScroll: true });
+  });
+  // 行く予定に、お店や場所を自分で足す
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest?.('[data-plan-form]'); if (!f) return;
+    e.preventDefault();
+    const d = f.elements.date.value, n = f.elements.name.value.trim(), a = f.elements.addr.value.trim();
+    if (!n) return;
+    savePlan(d, (l) => [...l, { k: `c:${Date.now().toString(36)}`, n, a, r: state.region }]);
+    state.planArmed = false;
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
   // 滞在期間の始点・終点。片方だけえらんだときは、もう片方を同じ日にする
   document.addEventListener('change', (e) => {
     const t = e.target;

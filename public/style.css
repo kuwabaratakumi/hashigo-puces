@@ -474,3 +474,40 @@ a { color: inherit; }
 .areapick { display: inline-flex; flex: none; gap: 2px; margin-left: -2px; }
 .top .chip--area { display: inline-flex; align-items: center; gap: 2px; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .5); font-weight: 600; }
 .top .chip--areax { padding-inline: 9px; border-color: rgba(255, 255, 255, .5); }
+
+/* ---- 左カレンダー・右エリア（パソコン） ---- */
+.split { display: block; }
+.split__side { margin-top: 16px; }
+@media (min-width: 1000px) {
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .split__side { margin-top: 0; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  .split__side .mapbox__body { flex-direction: column; align-items: stretch; }
+}
+.map__legend--towns { flex-basis: 100%; }
+.map__key--town .chip__n { margin-left: 6px; opacity: .7; font-size: 12px; }
+.map__note { flex: 1 1 100%; margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); }
+
+/* ---- 行く予定 ---- */
+.agenda__chk { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.agenda__chk input { width: 18px; height: 18px; accent-color: var(--accent); }
+.plan-sec { margin: 8px 0 20px; padding: 14px; background: var(--surface); border: 1px solid var(--soft-line); border-radius: 14px; }
+.planlist { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 14px; }
+.planday__head { display: flex; gap: 10px; align-items: baseline; margin-bottom: 4px; }
+.planday__head span { font-size: 13px; color: var(--ink-2); }
+.planday .stops { padding-left: 0; list-style: none; }
+.planday .stops li { display: grid; grid-template-columns: 8.4em minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+.planday .stops small { color: var(--ink-2); margin-left: 4px; }
+.plan__x { border: 1px solid var(--soft-line); background: var(--surface); border-radius: 999px; width: 28px; height: 28px; cursor: pointer; line-height: 1; }
+.planout { border-top: 1px solid var(--soft-line); padding-top: 12px; margin-top: 4px; }
+.planadd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--soft-line); }
+.planadd b { flex: 1 1 100%; font-size: 14px; }
+.planadd select, .planadd input { font: inherit; padding: 6px 8px; border: 1px solid var(--soft-line); border-radius: 8px; background: #fff; min-width: 0; }
+.planadd input[name="name"] { flex: 1 1 180px; }
+.planadd input[name="addr"] { flex: 2 1 220px; }
+@media (max-width: 640px) { .planday .stops li { grid-template-columns: 1fr auto; } .planday .stops__t { grid-column: 1 / -1; } }
+.split__side .map { flex: 0 0 auto; width: 100%; max-width: 100%; }
+.split__side .map__legend { flex: 0 0 auto; width: 100%; }
+.split__side .mapbox__body { overflow: visible; }
+.agenda__list li { align-items: flex-start; }
+.agenda__chk { white-space: nowrap; padding-top: 1px; }
+.agenda__t { min-width: 6.4em; }

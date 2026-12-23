@@ -48,7 +48,7 @@ async function main() {
     const bad = (msg) => errors.push(`${m.id} ${m.name}: ${msg}`);
     if (ids.has(m.id)) bad('id が重複'); ids.add(m.id);
     if (!REGIONS.includes(m.region)) bad(`region が不正 (${m.region})`);
-    if (m.region === 'パリ' ? !ZONES.includes(m.zone) : m.zone) bad(`zone が不正 (${m.zone})。パリは ZONES のどれか、ほかの地方は空にする`);
+    if (m.region === 'パリ' ? !ZONES.includes(m.zone) : !m.zone) bad(`zone が不正 (${m.zone})。パリは ZONES のどれか、ほかの地方は町や地区の名前（空にしない）`);
     if (!STATUS.has(m.status)) bad(`status が不正 (${m.status})`);
     if (m.hashigo && !keys.has(m.hashigo)) bad(`hashigo「${m.hashigo}」が hashigo.csv にない`);
     if (m.official_url && !/^https:\/\//.test(m.official_url)) bad('official_url は https:// から');
@@ -88,7 +88,7 @@ async function main() {
 
   const dir = path.join(root, 'public', 'data');
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, 'puces.json'), JSON.stringify({ builtAt: new Date().toISOString(), regions: REGIONS, zones: ZONES, zoneOf: ZONE_OF, markets: outMarkets, events: outEvents, groups: outGroups, matches: outMatches, eventsMeta: meta }));
+  await fs.writeFile(path.join(dir, 'puces.json'), JSON.stringify({ builtAt: new Date().toISOString(), regions: REGIONS, zones: ZONES, regionZones: Object.fromEntries(REGIONS.filter((r) => r !== 'パリ').map((r) => [r, [...new Set(outMarkets.filter((m) => m.region === r).map((m) => m.zone))]])),  zoneOf: ZONE_OF, markets: outMarkets, events: outEvents, groups: outGroups, matches: outMatches, eventsMeta: meta }));
   console.log(`常設 ${outMarkets.length}件・単発 ${outEvents.length}件（${outEvents[0]?.start ?? '-'} 〜 ${outEvents.at(-1)?.end ?? '-'}）・はしごエリア ${outGroups.length}件`);
   const v = await stamp();
   console.log(`版番号 ${v.version}（更新: ${v.changed.join(', ') || 'なし'}）`);

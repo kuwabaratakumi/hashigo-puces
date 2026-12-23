@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=234d5775';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=234d5775';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=234d5775';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=de0614e1';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=de0614e1';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=de0614e1';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -15,7 +15,10 @@ const gsearch = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}
 const KIND = { brocante: 'ブロカント', 'vide-greniers': 'ヴィド・グルニエ', trocante: 'トロカント', braderie: 'ブラドリー', 'braderie de livres': '本のブラドリー' };
 const KIND_FR = { brocante: 'brocante', 'vide-greniers': 'vide-greniers', trocante: 'trocante', braderie: 'braderie', 'braderie de livres': 'braderie de livres' };
 const arrText = (arr) => arr.map((n) => `${n}区`).join('・');
-const inZone = (zone, z) => zone === 'すべて' || z === zone;
+/** えらんだエリア（配列。空なら「すべて」）。昔の書き方（文字列）も受ける */
+const zl = (zone) => (Array.isArray(zone) ? zone : zone && zone !== 'すべて' ? [zone] : []);
+const inZone = (zone, z) => { const zs = zl(zone); return !zs.length || zs.includes(z); };
+const zoneText = (zone) => zl(zone).join('・');
 
 /* ---------- お気に入りとメモ ---------- */
 // 保存の中身（app.js が持つ）。{ fav: {key: {label}}, memo: {key: {text, label}}, note: '' }
@@ -136,14 +139,18 @@ const regionChip = (data, r, region) => `<button type="button" class="chip chip-
 /** パリのボタンと、パリをえらんでいるときだけ小さな「エリア」ボタン（押すと下のパリの地図を開く）。えらんだエリアは × で外せる */
 export function parisRow(data, region, zone) {
   if (region !== 'パリ') return regionChip(data, 'パリ', region);
-  const set = zone !== 'すべて';
-  return regionChip(data, 'パリ', region)
-    + `<span class="areapick"><button type="button" class="chip chip--area" data-areamap aria-label="パリのエリアをえらぶ（いま：${esc(zone)}）">${set ? esc(zone) : 'エリア'}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`
+  return regionChip(data, 'パリ', region) + areaPick('パリ', zone);
+}
+/** 「エリア」ボタン（押すと下のエリアの選択を開く）。えらんだエリアは × で外せる */
+function areaPick(region, zone) {
+  const zs = zl(zone), set = zs.length > 0;
+  const label = set ? (zs.length === 1 ? esc(zs[0]) : `${esc(zs[0])} ほか${zs.length - 1}`) : 'エリア';
+  return `<span class="areapick"><button type="button" class="chip chip--area" data-areamap aria-label="${esc(region)}のエリアをえらぶ（いま：${set ? esc(zs.join('・')) : 'すべて'}）">${label}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`
     + (set ? `<button type="button" class="chip chip--areax" data-zone="すべて" aria-label="エリアをすべてに戻す">×</button>` : '') + '</span>';
 }
-/** パリ以外の地方 */
-export function regionChips(data, region) {
-  return data.regions.filter((r) => r !== 'パリ').map((r) => regionChip(data, r, region)).join('');
+/** パリ以外の地方。えらんでいる地方のあとに「エリア」ボタン */
+export function regionChips(data, region, zone = []) {
+  return data.regions.filter((r) => r !== 'パリ').map((r) => regionChip(data, r, region) + (r === region ? areaPick(r, zone) : '')).join('');
 }
 
 /** 地方では、載せているものの範囲を最初に知らせる */
@@ -184,8 +191,8 @@ const stopsOf = (markets, events) => [
   ...events.map((e) => ({ q: `${e.place}, Paris ${e.arr[0]}e`, name: e.place })),
 ];
 /** 電車・バス（メトロ・RER・バス）のルート。Googleマップは経由地つきの公共交通に対応していないので、区間ごとに出す */
-function transitLegs(markets, events) {
-  const st = stopsOf(markets, events);
+function transitLegs(markets, events) { return transitLegsOf(stopsOf(markets, events)); }
+function transitLegsOf(st) {
   const q = (t) => encodeURIComponent(t);
   return st.slice(1).map((b, i) => ({ from: st[i].name, to: b.name, url: `https://www.google.com/maps/dir/?api=1&origin=${q(st[i].q)}&destination=${q(b.q)}&travelmode=transit` }));
 }
@@ -236,12 +243,12 @@ function combo(data, group, markets, events, single) {
 function combosOn(data, date, zone, region = 'パリ') {
   // 地方は、その地方でその日に開く市を1つにまとめる（町どうしは離れていることがある）
   if (region !== 'パリ') {
-    const ms = marketsOn(data.markets, date);
+    const ms = marketsOn(data.markets, date).filter((x) => inZone(zone, x.market.zone));
     return ms.length ? [{ group: { title: `${region}で、この日に開く市`, note: '町どうしは離れていることがあります。ルートで時間を確かめてください', mode: 'driving' }, markets: ms, events: [] }] : [];
   }
   return hashigoOn(data.groups, data.markets, data.events, date).filter(({ markets, events }) => {
     if (!markets.length && !events.length) return false;
-    return zone === 'すべて' || [...markets.map((x) => x.market.zone), ...events.map((e) => e.zone)].includes(zone);
+    return inZone(zone, null) || [...markets.map((x) => x.market.zone), ...events.map((e) => e.zone)].some((z) => inZone(zone, z));
   });
 }
 /** 滞在期間（始点〜終点）をえらぶ欄。クリックでしまえる。保存した期間からもえらべる */
@@ -356,18 +363,29 @@ function pinsOn(data, date) {
   }
   return items;
 }
+const nowText = (zone) => (zl(zone).length ? `${esc(zoneText(zone))}を表示中` : 'すべて表示中');
+/** パリ以外の地方：町・地区のボタン（いくつでも選べる）。ボタンの数字はその地区の常設の数 */
+export function regionAreas(data, region, zone, open) {
+  const zs = data.regionZones?.[region] || [];
+  const count = (z) => data.markets.filter((m) => m.region === region && m.zone === z).length;
+  const keys = ['すべて', ...zs].map((z) => `<button type="button" class="map__key map__key--town" data-zone="${esc(z)}" aria-pressed="${z === 'すべて' ? !zl(zone).length : zl(zone).includes(z)}">${esc(z)}${z === 'すべて' ? '' : `<span class="chip__n">${count(z)}</span>`}</button>`).join('');
+  return `<details class="mapbox" id="mapbox" ${open ? 'open' : ''}>
+    <summary>${esc(region)}のエリアからえらぶ<span class="mapbox__now">${nowText(zone)}</span></summary>
+    <div class="mapbox__body"><div class="map__legend map__legend--towns">${keys}<p class="map__note">町や地区のボタンを押すと、その場所の市だけを表示します。いくつでも選べます。もう一度押すと外れます。</p></div></div>
+  </details>`;
+}
 export function zoneMap(data, zone, open, date) {
   const idx = (z) => data.zones.indexOf(z);
   const paths = Object.entries(ARR).map(([n, a]) => {
     const z = data.zoneOf[n];
-    const on = zone === 'すべて' || z === zone;
-    return `<path class="map__arr" d="${a.d}" data-zone="${esc(z)}" data-z="${idx(z)}" ${on ? 'data-on' : ''} role="button" tabindex="0" aria-pressed="${z === zone}" aria-label="${n}区（${esc(z)}）"><title>${n}区（${esc(z)}）</title></path>`;
+    const on = inZone(zone, z);
+    return `<path class="map__arr" d="${a.d}" data-zone="${esc(z)}" data-z="${idx(z)}" ${on ? 'data-on' : ''} role="button" tabindex="0" aria-pressed="${zl(zone).includes(z)}" aria-label="${n}区（${esc(z)}）"><title>${n}区（${esc(z)}）</title></path>`;
   }).join('');
   const nums = Object.entries(ARR).map(([n, a]) => `<text class="map__num" x="${a.c[0]}" y="${a.c[1] + 4}">${n}</text>`).join('');
-  const pins = pinsOn(data, date).map((p) => `<g class="map__pin" data-zone="${esc(p.zone)}" data-z="${idx(p.zone)}" ${zone === 'すべて' || p.zone === zone ? '' : 'data-dim'} role="button" tabindex="0" aria-label="${esc(p.name)}（${esc(p.zone)}）" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><title>${esc(p.name)}${p.event ? '（単発）' : ''}</title><path d="M0 0C-3-7-9-11-9-17a9 9 0 1 1 18 0C9-11 3-7 0 0Z"/><circle cy="-17" r="3.6"/></g>`).join('');
-  const legend = ['すべて', ...data.zones].map((z) => `<button type="button" class="map__key" data-zone="${esc(z)}" data-z="${idx(z)}" aria-pressed="${z === zone}">${z === 'すべて' ? '' : '<i></i>'}${esc(z)}</button>`).join('');
+  const pins = pinsOn(data, date).map((p) => `<g class="map__pin" data-zone="${esc(p.zone)}" data-z="${idx(p.zone)}" ${inZone(zone, p.zone) ? '' : 'data-dim'} role="button" tabindex="0" aria-label="${esc(p.name)}（${esc(p.zone)}）" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><title>${esc(p.name)}${p.event ? '（単発）' : ''}</title><path d="M0 0C-3-7-9-11-9-17a9 9 0 1 1 18 0C9-11 3-7 0 0Z"/><circle cy="-17" r="3.6"/></g>`).join('');
+  const legend = ['すべて', ...data.zones].map((z) => `<button type="button" class="map__key" data-zone="${esc(z)}" data-z="${idx(z)}" aria-pressed="${z === 'すべて' ? !zl(zone).length : zl(zone).includes(z)}">${z === 'すべて' ? '' : '<i></i>'}${esc(z)}</button>`).join('');
   return `<details class="mapbox" id="mapbox" ${open ? 'open' : ''}>
-    <summary>パリのエリアからえらぶ<span class="mapbox__now">${zone === 'すべて' ? 'すべて表示中' : `${esc(zone)}を表示中`}</span></summary>
+    <summary>パリのエリアからえらぶ<span class="mapbox__now">${nowText(zone)}</span></summary>
     <div class="mapbox__body">
       <div class="map__legend">${legend}<p class="map__note">数字は区。ピンは、えらんだ日に開く市（常設と単発）です。常設は住所の近く、単発は区の中心に立てています。サン＝トゥアンは「右岸・北」に入れています。</p></div>
       <svg class="map" viewBox="-4 -30 ${MAP_W + 8} ${MAP_H + 34}" role="group" aria-label="パリ20区の地図。区やピンを押すとエリアをえらべます">${paths}${nums}${pins}</svg>
@@ -432,7 +450,7 @@ export function viewBest(data, { zone }) {
       .sort((a, b) => (b.markets.length + b.events.length) - (a.markets.length + a.events.length));
     return { d, n: items.length, ms, es, best: sets[0] };
   }).filter((r) => r.n).sort((a, b) => b.n - a.n || (b.best ? 1 : 0) - (a.best ? 1 : 0) || a.d.localeCompare(b.d));
-  const head = `<h2 class="section__title">たくさん回れる日<span class="month__n">${esc(data.region)}${zone !== 'すべて' ? `・${esc(zone)}` : ''}で、1〜2月に開く市が多い順</span></h2>`;
+  const head = `<h2 class="section__title">たくさん回れる日<span class="month__n">${esc(data.region)}${zl(zone).length ? `・${esc(zoneText(zone))}` : ''}で、1〜2月に開く市が多い順</span></h2>`;
   if (!rows.length) return head + '<p class="empty">1〜2月に開く市が見つかっていません</p>';
   return head + `<ol class="best">${rows.slice(0, 10).map((r, i) => {
     const stops = r.best ? [...r.best.markets.map((x) => ({ key: x.market.id, name: x.market.name, open: x.hours.open, close: x.hours.close, m: x })), ...r.best.events.map((e) => ({ key: eventKey(e), name: e.place, open: '', close: '', e }))].sort(byOpen) : [];
@@ -443,7 +461,7 @@ export function viewBest(data, { zone }) {
 }
 
 /** カレンダー：1月・2月の月ごとの表。日付を2回押して期間をえらぶと、その期間に開く市を日ごとに並べる */
-export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [] }) {
+export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [], planArmed = false }) {
   const counts = new Map(periodDays().map((d) => [d, openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて')).length]));
   const max = Math.max(1, ...counts.values());
   const on = Boolean(stay.from && stay.to);
@@ -462,8 +480,8 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
     : '<p class="lead">日付を2回押すと、1回目が始まり、2回目が終わりの日になります。色が濃い日ほど開く市が多く、数字は常設＋単発の件数です。</p>';
-  const head = `<h2 class="section__title">カレンダー<span class="month__n">${esc(data.region)}${zone !== 'すべて' ? `・${esc(zone)}` : ''}で開く市の数</span></h2>`;
-  return head + stayForm(stay, stayOpen, periods) + hint + `<div class="cals">${cal}</div>` + (on ? calAgenda(data, zone, stay) : '');
+  const head = `<h2 class="section__title">カレンダー<span class="month__n">${esc(data.region)}${zl(zone).length ? `・${esc(zoneText(zone))}` : ''}で開く市の数</span></h2>`;
+  return head + stayForm(stay, stayOpen, periods) + hint + `<div class="cals">${cal}</div>` + planSection(data.full || data, stay, planArmed) + (on ? calAgenda(data, zone, stay) : '');
 }
 /** カレンダーの下：えらんだ期間の日ごとの予定（名前と時間だけ。くわしくは「この日を見る」） */
 function calAgenda(data, zone, stay) {
@@ -473,10 +491,11 @@ function calAgenda(data, zone, stay) {
   const total = rows.filter((r) => r.items.length).length;
   return `<div class="summary"><p><b class="num">${mdw(stay.from)}</b> 〜 <b class="num">${mdw(stay.to)}</b>（${days.length}日間）　市が開く日 <b class="num">${total}</b></p></div>`
     + stale(data, stay.to)
+    + '<p class="lead">行きたい市の「行く」にチェックを入れると、下の「行く予定」にまとまり、ルートが見られます。</p>'
     + `<ol class="agenda">${rows.map(({ d, items }) => {
       const w = weekday(d);
       const list = items.length
-        ? `<ul class="agenda__list">${items.map((x) => `<li${SAVED.fav[x.key] ? ' class="is-fav"' : ''}><span class="agenda__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '単発'}</span><span>${SAVED.fav[x.key] ? '★ ' : ''}${esc(x.name)}</span></li>`).join('')}</ul>`
+        ? `<ul class="agenda__list">${items.map((x) => `<li${SAVED.fav[x.key] ? ' class="is-fav"' : ''}><label class="agenda__chk" title="行く予定に入れる"><input type="checkbox" data-plan="${d}|${esc(x.key)}"${isPlanned(d, x.key) ? ' checked' : ''} aria-label="${esc(x.name)}を行く予定に入れる"><span>行く</span></label><span class="agenda__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '単発'}</span><span>${SAVED.fav[x.key] ? '★ ' : ''}${esc(x.name)}</span></li>`).join('')}</ul>`
         : '<p class="agenda__none">開く市なし</p>';
       return `<li class="agenda__day"${w === 0 ? ' data-sun' : w === 6 ? ' data-sat' : ''}><div class="agenda__dt"><b class="num">${md(d)}</b><span>${DOW[w]}</span></div><div class="agenda__body">${list}</div>${items.length ? `<button type="button" class="btn btn--ghost btn--sm" data-goto="${d}">この日を見る</button>` : ''}</li>`;
     }).join('')}</ol>`;
@@ -516,4 +535,84 @@ export function viewSaved(data, today, periods = [], armed = false) {
     + (favs.length ? `<h2 class="section__title" id="sec-fav">お気に入り<span class="month__n">${favs.length}件</span></h2>${favReset(armed)}${grid(favs.map(render))}` : '')
     + (memos.length ? `<h2 class="section__title">メモを付けた市<span class="month__n">${memos.length}件</span></h2>${grid(memos.map(render))}` : '')
     + goneHtml + empty;
+}
+
+/* ---------- 行く予定（カレンダーでチェックした市と、自分で足した場所） ---------- */
+// 保存の中身（app.js が持つ）。{ '2027-01-09': [{ k: 'p001' }, { k: 'c:123', n: '名前', a: '住所', r: '地方' }] }
+let PLAN = {};
+export const setPlan = (p) => { PLAN = p; };
+const planOn = (iso) => PLAN[iso] || [];
+export const isPlanned = (iso, key) => planOn(iso).some((x) => x.k === key);
+const oneLine = (t) => t.replace(/\s*\/\s*/g, ' & ');
+/** その日の行く予定を、地図で探す名前・住所つきの停留所にする。時間のわかる順、そのあとに時間のわからないもの（足した順） */
+export function planStops(full, iso) {
+  const ms = marketsOn(full.markets, iso), es = eventsOn(full.events, iso), out = [];
+  for (const it of planOn(iso)) {
+    const m = ms.find((x) => x.market.id === it.k);
+    if (m) { out.push({ key: it.k, name: m.market.name, addr: oneLine(m.market.address), open: m.hours.open, close: m.hours.close, region: m.market.region, note: m.market.area }); continue; }
+    const e = es.find((x) => eventKey(x) === it.k);
+    if (e) { out.push({ key: it.k, name: e.place, addr: `${e.place}, Paris ${e.arr[0]}e`, open: '', close: '', region: 'パリ', note: `単発・${arrText(e.arr)}` }); continue; }
+    if (String(it.k).startsWith('c:')) out.push({ key: it.k, name: it.n || '行きたい場所', addr: it.a || it.n || '', open: '', close: '', region: it.r || 'パリ', note: '自分で足した場所', custom: true });
+  }
+  return [...out.filter((x) => x.open).sort(byOpen), ...out.filter((x) => !x.open)];
+}
+/** 予定のある日（期間のなかだけ）と、その日の停留所 */
+function planDays(full) {
+  return Object.keys(PLAN).filter((d) => d >= PERIOD.start && d <= PERIOD.end).sort()
+    .map((d) => ({ d, stops: planStops(full, d) })).filter((x) => x.stops.length);
+}
+const dirUrl = (st, mode) => {
+  const q = (t) => encodeURIComponent(t), mid = st.slice(1, -1);
+  return `https://www.google.com/maps/dir/?api=1&origin=${q(st[0].addr)}&destination=${q(st.at(-1).addr)}${mid.length ? `&waypoints=${mid.map((x) => q(x.addr)).join('%7C')}` : ''}&travelmode=${mode}`;
+};
+/** Googleマップのルート。経由地は9か所までなので、多いときは10か所ずつに分ける（つなぎ目の1か所は重ねる） */
+export function planRoutes(stops, mode) {
+  const out = [];
+  for (let i = 0; i < stops.length - 1; i += 9) out.push(dirUrl(stops.slice(i, i + 10), mode));
+  return out;
+}
+function dayRoutes(stops) {
+  const groups = [stops.filter((x) => x.region === 'パリ'), stops.filter((x) => x.region !== 'パリ')];
+  return groups.map((g, gi) => {
+    if (g.length < 2) return '';
+    const mode = gi === 0 ? 'walking' : 'driving', urls = planRoutes(g, mode);
+    const label = gi === 0 ? '徒歩' : '車';
+    const legs = gi === 0 ? transitLegsOf(g.map((x) => ({ q: x.addr, name: x.name }))) : [];
+    return `<div class="course__links">${urls.map((u, i) => `<a class="btn btn--ghost" href="${esc(u)}" target="_blank" rel="noopener">${label}のルート${urls.length > 1 ? ` ${i + 1}` : ''}</a>`).join('')}${legs.map((l, i) => `<a class="btn btn--ghost" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.from)} → ${esc(l.to)}">電車・バス ${i + 1}→${i + 2}</a>`).join('')}</div>`;
+  }).join('');
+}
+const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+/** Googleマイマップに取りこむCSV（住所の列から場所を探してくれる）。Excel でも文字化けしないように先頭に BOM を付ける */
+export function planCsv(full) {
+  const rows = [['日付', '順番', '名前', '住所', '時間', 'メモ']];
+  for (const { d, stops } of planDays(full)) stops.forEach((x, i) => rows.push([d, i + 1, x.name, x.custom ? x.addr : /Paris \d+e$/.test(x.addr) ? `${x.addr}, France` : x.addr, x.open ? `${hm(x.open)}〜${hm(x.close)}` : '', x.note]));
+  return '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+/** 予定をメモや LINE に貼れる文章にする（地図のリンクつき） */
+export function planText(full) {
+  return planDays(full).map(({ d, stops }) => `■ ${mdw(d)}\n` + stops.map((x, i) => `${i + 1}. ${x.open ? `${hm(x.open)}〜${hm(x.close)} ` : ''}${x.name}\n   ${gmaps(x.addr)}`).join('\n')).join('\n\n');
+}
+function planSection(full, stay, armed) {
+  const days = planDays(full);
+  const list = [];
+  for (let d = (stay.from && stay.to) ? stay.from : PERIOD.start; d <= ((stay.from && stay.to) ? stay.to : PERIOD.end); d = addDays(d, 1)) list.push(d);
+  const form = `<form class="planadd" data-plan-form><b>行きたいお店・場所を足す</b>
+      <select name="date" aria-label="日付">${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}</select>
+      <input name="name" required maxlength="60" placeholder="名前（例：書店シェイクスピア）" aria-label="名前">
+      <input name="addr" maxlength="120" placeholder="住所（わかれば）" aria-label="住所">
+      <button type="submit" class="btn btn--sm">予定に足す</button></form>`;
+  if (!days.length) return `<section class="plan-sec"><h2 class="section__title">行く予定<span class="month__n">まだありません</span></h2><p class="lead">下の日ごとの一覧で、行きたい市の「行く」にチェックを入れてください。蚤の市のほか、お店や場所も足せます。</p>${form}</section>`;
+  const n = days.reduce((a, x) => a + x.stops.length, 0);
+  const rows = days.map(({ d, stops }) => `<li class="planday"><div class="planday__head"><b class="num">${mdw(d)}</b><span>${stops.length}か所</span></div>
+      <ol class="stops">${stops.map((x) => `<li><span class="stops__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '時間は要確認'}</span><span class="stops__n">${esc(x.name)}${x.region !== 'パリ' ? `<small>（${esc(x.region)}）</small>` : ''}</span><button type="button" class="plan__x" data-plan-del="${d}|${esc(x.key)}" aria-label="${esc(x.name)}を予定から外す">×</button></li>`).join('')}</ol>
+      ${dayRoutes(stops)}</li>`).join('');
+  const clear = armed
+    ? `<span class="reset is-armed"><span>予定 ${n}か所をすべて外します。</span><button type="button" class="btn btn--sm btn--danger" data-plan-clear="go">すべて外す</button><button type="button" class="btn btn--ghost btn--sm" data-plan-clear="cancel">やめる</button></span>`
+    : '<button type="button" class="btn btn--ghost btn--sm" data-plan-clear="arm">予定をすべて外す</button>';
+  return `<section class="plan-sec"><h2 class="section__title">行く予定<span class="month__n">${days.length}日・${n}か所</span></h2>
+    <ul class="planlist">${rows}</ul>
+    <div class="planout"><b>Googleマップに登録する</b>
+      <p class="lead">「マイマップ用CSV」を保存して、Googleマイマップで「新しい地図を作成」→「インポート」にこのファイルを入れてください。「住所」の列で場所をえらび、タイトルは「名前」にすると、予定の場所にピンが立ちます。</p>
+      <div class="course__links"><button type="button" class="btn" data-plan-csv>マイマップ用CSVを保存</button><a class="btn btn--ghost" href="https://www.google.com/maps/d/" target="_blank" rel="noopener">Googleマイマップを開く</a><button type="button" class="btn btn--ghost" data-plan-copy>予定をコピー</button>${clear}</div></div>
+    ${form}</section>`;
 }

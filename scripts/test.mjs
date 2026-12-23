@@ -83,7 +83,7 @@ console.log('テストOK');
   assert.deepEqual(j.regions, ['パリ', 'リヨン', '南仏', 'ボルドー', 'トゥールーズ', 'アルザス', 'ミラノ']);
   for (const m of j.markets) {
     assert.ok(j.regions.includes(m.region), `${m.id} の region`);
-    if (m.region !== 'パリ') assert.equal(m.zone, '', `${m.id} は地方なので zone は空`);
+    if (m.region !== 'パリ') assert.ok(m.zone, `${m.id} は地方なので町・地区の zone がある`);
     assert.ok(m.hours.some(Boolean), `${m.id} に開く曜日がある`);
   }
   const by = (r) => j.markets.filter((m) => m.region === r).length;
@@ -220,4 +220,29 @@ console.log('テストOK');
   assert.ok(u3.includes('&waypoints=') && decodeURIComponent(u3).includes('rue de Vaugirard, Paris 15e'));
   assert.equal(routeUrl([m('p001')], []), '');
   console.log('1段目・ルートテストOK');
+}
+
+// 複数エリア・行く予定・マイマップCSV
+{
+  const fs = await import('node:fs');
+  const V = await import('../public/views.js');
+  const j = JSON.parse(fs.readFileSync(new URL('../public/data/puces.json', import.meta.url), 'utf8'));
+  assert.ok(j.regionZones['南仏'].length >= 5, '南仏に町が複数ある');
+  const html = V.regionAreas({ ...j, markets: j.markets.filter((m) => m.region === '南仏') }, '南仏', ['マルセイユ', 'ニース'], true);
+  assert.ok(html.includes('data-zone="マルセイユ"') && (html.match(/aria-pressed="true"/g) || []).length === 2, '地方のエリアは複数えらべる');
+  assert.ok(V.parisRow(j, 'パリ', ['左岸', '右岸']).includes('左岸 ほか1'), 'エリアの表示は先頭＋ほか');
+  assert.ok(V.regionChips(j, '南仏', ['ニース']).includes('data-areamap'), '地方にもエリアボタン');
+  const day = '2027-01-09';
+  const sat = j.markets.find((m) => m.region === 'パリ' && m.hours[6]);
+  V.setPlan({ [day]: [{ k: sat.id }, { k: 'c:x1', n: 'テスト書店', a: '37 Rue de la Bûcherie, 75005 Paris', r: 'パリ' }] });
+  const stops = V.planStops(j, day);
+  assert.equal(stops.length, 2); assert.equal(stops[1].name, 'テスト書店');
+  const urls = V.planRoutes(stops, 'walking');
+  assert.equal(urls.length, 1); assert.ok(urls[0].includes('travelmode=walking') && urls[0].includes('origin='));
+  assert.equal(V.planRoutes(Array.from({ length: 12 }, (_, i) => ({ addr: 'a' + i })), 'driving').length, 2, '10か所ずつに分ける');
+  const csv = V.planCsv(j);
+  assert.ok(csv.startsWith('\ufeff"日付","順番","名前","住所"') && csv.includes('テスト書店'), 'CSVにBOMと見出し');
+  assert.ok(V.planText(j).includes('google.com/maps'), '予定テキストに地図リンク');
+  V.setPlan({});
+  console.log('複数エリア・行く予定テストOK');
 }
