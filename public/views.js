@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=5d0eceb3';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=5d0eceb3';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=5d0eceb3';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=99b7ae8f';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=99b7ae8f';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=99b7ae8f';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -452,14 +452,18 @@ export function viewBest(data, { zone }) {
 }
 
 /** カレンダー：1月・2月の月ごとの表。日付を2回押して期間をえらぶと、その期間に開く市を日ごとに並べる */
+const CAL_REGIONS = ['パリ', 'リヨン', '南仏', 'ボルドー', 'トゥールーズ', 'アルザス', 'ミラノ'];
 export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [], planArmed = false, hideJan = false, display = 'list', calMonth = '2027-02' }) {
   // フランスとミラノ（イタリア）は合算しない。別々の数を出す
   const counts = new Map(periodDays().map((d) => {
     const its = openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて'));
     const it = its.filter((x) => x.region === 'ミラノ').length;
-    return [d, { fr: its.length - it, it }];
+    const by = {};
+    for (const x of its) by[x.region] = (by[x.region] || 0) + 1;
+    return [d, { fr: its.length - it, it, by }];
   }));
   const max = Math.max(1, ...[...counts.values()].flatMap((c) => [c.fr, c.it]));
+  const regs = new Set([...counts.values()].flatMap((c) => Object.keys(c.by)));
   const on = Boolean(stay.from && stay.to);
   const inStay = (d) => on && d >= stay.from && d <= stay.to;
   const months = new Map();
@@ -471,9 +475,9 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
     const cells = [...Array(lead).fill('<span class="cal__blank"></span>'), ...ds.map((d) => {
       const c = counts.get(d), n = c.fr + c.it, w = weekday(d), lv = Math.max(c.fr, c.it) / max;
       const attrs = [n ? '' : 'data-empty', w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : '', d === today ? 'data-today' : '', inStay(d) ? 'data-stay' : '', on && d === stay.from ? 'data-from' : '', on && d === stay.to ? 'data-to' : '', d === pick ? 'data-pick' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${lv.toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${c.fr ? `${c.it ? 'フランス' : ''}${c.fr}件` : ''}${c.it ? `ミラノ${c.it}件` : ''}${n ? '' : '0件'}${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span>${c.fr ? `<span class="cal__n">${c.fr}<small>件</small></span>` : ''}${c.it ? `<span class="cal__n cal__n--it">${c.it}<small>件</small></span>` : ''}${n ? '' : '<span class="cal__n">–</span>'}</button>`;
+      return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${lv.toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${CAL_REGIONS.filter((r) => c.by[r]).map((r) => `${r}${c.by[r]}件`).join('、')}${n ? '' : '0件'}${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span>${CAL_REGIONS.filter((r) => c.by[r]).map((r) => `<span class="cal__n" data-rg="${r}">${c.by[r]}</span>`).join('')}${n ? '' : '<span class="cal__n">–</span>'}</button>`;
     })];
-    return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月<span class="cal__legend"><i class="cal__dot"></i>フランス・<i class="cal__dot cal__dot--it"></i>ミラノ</span></h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
+    return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月<span class="cal__legend">${CAL_REGIONS.filter((r) => regs.has(r)).map((r) => `<span class="cal__lg" data-rg="${r}"><i class="cal__dot"></i>${r}</span>`).join('')}</span></h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
   }).join('');
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
@@ -492,7 +496,8 @@ export function viewList(data, { zone, stay }) {
 const withTools = (d, key, name, html) => {
   const chk = `<label class="card__chk card__chk--top" title="行くコースに入れる"><input type="checkbox" data-plan="${d}|${esc(key)}"${isPlanned(d, key) ? ' checked' : ''} aria-label="${esc(name)}を行くコースに入れる"></label>`;
   const close = '<button type="button" class="card__close" data-agenda-close aria-label="閉じる"><i></i></button>';
-  const h = html.replace(/(<article[^>]*>)/, `$1${close}`);
+  const del = `<button type="button" class="card__del" data-agenda-del="${d}|${esc(key)}" aria-label="${esc(name)}を一覧から消す" title="一覧から消す"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>`;
+  const h = html.replace(/(<article[^>]*>)/, `$1${close}${del}`);
   return /<p class="card__when">/.test(h) ? h.replace('<p class="card__when">', `<p class="card__when">${chk}`) : h.replace(close, close + chk);
 };
 // 一覧から外した行（スワイプ）と、たたんだ日。app.js が持つ

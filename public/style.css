@@ -677,3 +677,14 @@ a { color: inherit; }
 .agenda__more .card .card__when { padding-right: 48px; }
 .agenda__more .card .card__links { padding-right: 48px; }
 .agenda__more .card .card__head, .agenda__more .card .card__meta, .agenda__more .card .card__name, .agenda__more .card .card__fr, .agenda__more .card .card__badges { width: 100%; max-width: none; }
+/* カレンダー：地方ごとの件数を、その地方の色で */
+.cal__day { flex-wrap: wrap; flex-direction: row; justify-content: center; align-content: center; gap: 3px 3px; }
+.cal__d { flex: 0 0 100%; text-align: center; }
+.cal__n { background: var(--rc, var(--accent)); min-width: 20px; text-align: center; padding: 3px 6px; }
+.cal__day[data-empty] .cal__n { background: transparent; flex: 0 0 100%; }
+.cal__legend { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; }
+.cal__lg .cal__dot { background: var(--rc); }
+/* 開いたカード：☆の左に赤いゴミ箱 */
+.card__del { position: absolute; bottom: 10px; right: 54px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #f3c2be; background: #fff; color: #d93025; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.card__del:hover { background: #fdecea; }
+.agenda__more .card .card__links { padding-right: 100px; }

@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=5d0eceb3';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=5d0eceb3';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=99b7ae8f';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=99b7ae8f';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -279,6 +279,14 @@ function bind() {
       el.querySelector('[data-undo]').addEventListener('click', () => { delete hidden[k]; store.set('hashigo-puces:hidden', hidden); setListState(hidden, closedDays); el.remove(); const y = window.scrollY; render(); window.scrollTo(0, y); });
       undoTimer = setTimeout(() => el.remove(), 7000);
     };
+    // 開いたカードの赤いゴミ箱で、一覧から消す
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-agenda-del]'); if (!b) return;
+      e.preventDefault();
+      const k = b.dataset.agendaDel;
+      hidden[k] = true; store.set('hashigo-puces:hidden', hidden); setListState(hidden, closedDays);
+      const y = window.scrollY; render(); window.scrollTo(0, y); showUndo(k);
+    });
     const THRESH = 90;
     document.addEventListener('pointerdown', (e) => {
       const li = e.target.closest?.('.agenda__list > li');
