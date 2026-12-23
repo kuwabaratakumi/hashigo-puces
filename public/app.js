@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=9be6bb29';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=9be6bb29';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=6aab0ec2';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=6aab0ec2';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {

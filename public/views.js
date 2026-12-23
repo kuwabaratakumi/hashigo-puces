@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=9be6bb29';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=9be6bb29';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=9be6bb29';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=6aab0ec2';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=6aab0ec2';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=6aab0ec2';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -462,8 +462,13 @@ export function viewBest(data, { zone }) {
 
 /** カレンダー：1月・2月の月ごとの表。日付を2回押して期間をえらぶと、その期間に開く市を日ごとに並べる */
 export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [], planArmed = false, hideJan = false }) {
-  const counts = new Map(periodDays().map((d) => [d, openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて')).length]));
-  const max = Math.max(1, ...counts.values());
+  // フランスとミラノ（イタリア）は合算しない。別々の数を出す
+  const counts = new Map(periodDays().map((d) => {
+    const its = openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて'));
+    const it = its.filter((x) => x.region === 'ミラノ').length;
+    return [d, { fr: its.length - it, it }];
+  }));
+  const max = Math.max(1, ...[...counts.values()].flatMap((c) => [c.fr, c.it]));
   const on = Boolean(stay.from && stay.to);
   const inStay = (d) => on && d >= stay.from && d <= stay.to;
   const months = new Map();
@@ -471,15 +476,15 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
   const cal = [...months].filter(([ym]) => !(hideJan && ym.endsWith('-01'))).map(([ym, ds]) => {
     const lead = (weekday(ds[0]) + 6) % 7; // 月はじまり
     const cells = [...Array(lead).fill('<span class="cal__blank"></span>'), ...ds.map((d) => {
-      const n = counts.get(d), w = weekday(d);
+      const c = counts.get(d), n = c.fr + c.it, w = weekday(d), lv = Math.max(c.fr, c.it) / max;
       const attrs = [n ? '' : 'data-empty', w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : '', d === today ? 'data-today' : '', inStay(d) ? 'data-stay' : '', on && d === stay.from ? 'data-from' : '', on && d === stay.to ? 'data-to' : '', d === pick ? 'data-pick' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${(n / max).toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${n}件${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span><span class="cal__n">${n ? `${n}<small>件</small>` : '–'}</span></button>`;
+      return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${lv.toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${c.fr ? `${c.it ? 'フランス' : ''}${c.fr}件` : ''}${c.it ? `ミラノ${c.it}件` : ''}${n ? '' : '0件'}${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span>${c.fr ? `<span class="cal__n">${c.fr}<small>件</small></span>` : ''}${c.it ? `<span class="cal__n cal__n--it">${c.it}<small>件</small></span>` : ''}${n ? '' : '<span class="cal__n">–</span>'}</button>`;
     })];
     return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月</h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
   }).join('');
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
-    : '<p class="lead">日付を2回押すと、1回目が始まり、2回目が終わりの日になります。色が濃い日ほど開く市が多く、「3件」はその日に開く市（常設＋単発）の数です。</p>';
+    : '<p class="lead">日付を2回押すと、1回目が始まり、2回目が終わりの日になります。色が濃い日ほど開く市が多く、「3件」はその日に開く市（常設＋単発）の数です。ミラノは別の色で、フランスとは足さずに出します。</p>';
   const janBtn = `<button type="button" class="btn btn--ghost btn--sm janbtn" data-hidejan aria-pressed="${hideJan}">${hideJan ? '1月を表示する' : '1月を隠す'}</button>`;
   const head = `<h2 class="section__title">カレンダー</h2>`;
   return head + stayForm(stay, stayOpen, periods) + hint + janBtn + `<div class="cals">${cal}</div>` + planSection(data.full || data, stay, planArmed) + (on ? calAgenda(data, zone, stay) : '');

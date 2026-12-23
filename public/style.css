@@ -530,3 +530,9 @@ a { color: inherit; }
 .cal__n small { font-size: 10px; font-weight: 600; margin-left: 1px; }
 .cal__day[data-empty] .cal__n { background: transparent; color: #9aa1ab; padding: 3px 0; }
 .cal__day[data-empty] .cal__d { color: #9aa1ab; }
+
+/* ミラノ（イタリア）は少し色を変える */
+.chip--region[data-region="ミラノ"] { background: rgba(120, 200, 140, .22); border-color: #9fe0b2; }
+.chip--region[data-region="ミラノ"][aria-pressed="true"] { background: #d9f5e1; color: #17653a; border-color: #d9f5e1; }
+.cal__n--it { background: #1f8a4c; }
+.cal__day:has(.cal__n--it) { gap: 2px; }
