@@ -511,3 +511,8 @@ a { color: inherit; }
 .agenda__list li { align-items: flex-start; }
 .agenda__chk { white-space: nowrap; padding-top: 1px; }
 .agenda__t { min-width: 6.4em; }
+
+.zonerow { display: contents; }
+.top .chip--zone { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .45); }
+.top .chip--zone[aria-pressed="true"] { background: #fff; color: var(--accent); }
+.janbtn { margin: 0 0 10px; }

@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=de0614e1';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=de0614e1';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=de0614e1';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=093aa664';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=093aa664';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=093aa664';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -138,19 +138,17 @@ export function dayStrip(data, today, selected, zone, stay, view, pick) {
 const regionChip = (data, r, region) => `<button type="button" class="chip chip--region" data-region="${esc(r)}" aria-pressed="${r === region}">${esc(r)}<span class="chip__n">${data.markets.filter((m) => m.region === r).length}</span></button>`;
 /** パリのボタンと、パリをえらんでいるときだけ小さな「エリア」ボタン（押すと下のパリの地図を開く）。えらんだエリアは × で外せる */
 export function parisRow(data, region, zone) {
-  if (region !== 'パリ') return regionChip(data, 'パリ', region);
-  return regionChip(data, 'パリ', region) + areaPick('パリ', zone);
+  return regionChip(data, 'パリ', region) + (region === 'パリ' ? zoneRow(data.zones, zone) : '');
 }
-/** 「エリア」ボタン（押すと下のエリアの選択を開く）。えらんだエリアは × で外せる */
-function areaPick(region, zone) {
-  const zs = zl(zone), set = zs.length > 0;
-  const label = set ? (zs.length === 1 ? esc(zs[0]) : `${esc(zs[0])} ほか${zs.length - 1}`) : 'エリア';
-  return `<span class="areapick"><button type="button" class="chip chip--area" data-areamap aria-label="${esc(region)}のエリアをえらぶ（いま：${set ? esc(zs.join('・')) : 'すべて'}）">${label}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`
-    + (set ? `<button type="button" class="chip chip--areax" data-zone="すべて" aria-label="エリアをすべてに戻す">×</button>` : '') + '</span>';
+/** ヘッダーのエリアのボタン。いくつでも選べる。「すべて」は全部えらんだのと同じ（何もえらんでいないとき） */
+function zoneRow(zones, zone) {
+  const zs = zl(zone);
+  const one = (z, on, label) => `<button type="button" class="chip chip--zone" data-zone="${esc(z)}" aria-pressed="${on}">${esc(label)}</button>`;
+  return `<span class="zonerow" role="group" aria-label="エリア（いくつでも選べます）">${one('すべて', !zs.length, 'すべて')}${(zones || []).map((z) => one(z, zs.includes(z), z)).join('')}</span>`;
 }
-/** パリ以外の地方。えらんでいる地方のあとに「エリア」ボタン */
+/** パリ以外の地方。えらんでいる地方のあとにエリアのボタン */
 export function regionChips(data, region, zone = []) {
-  return data.regions.filter((r) => r !== 'パリ').map((r) => regionChip(data, r, region) + (r === region ? areaPick(r, zone) : '')).join('');
+  return data.regions.filter((r) => r !== 'パリ').map((r) => regionChip(data, r, region) + (r === region ? zoneRow(data.regionZones?.[r], zone) : '')).join('');
 }
 
 /** 地方では、載せているものの範囲を最初に知らせる */
@@ -461,14 +459,14 @@ export function viewBest(data, { zone }) {
 }
 
 /** カレンダー：1月・2月の月ごとの表。日付を2回押して期間をえらぶと、その期間に開く市を日ごとに並べる */
-export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [], planArmed = false }) {
+export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [], planArmed = false, hideJan = false }) {
   const counts = new Map(periodDays().map((d) => [d, openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて')).length]));
   const max = Math.max(1, ...counts.values());
   const on = Boolean(stay.from && stay.to);
   const inStay = (d) => on && d >= stay.from && d <= stay.to;
   const months = new Map();
   for (const d of counts.keys()) { const ym = d.slice(0, 7); if (!months.has(ym)) months.set(ym, []); months.get(ym).push(d); }
-  const cal = [...months].map(([ym, ds]) => {
+  const cal = [...months].filter(([ym]) => !(hideJan && ym.endsWith('-01'))).map(([ym, ds]) => {
     const lead = (weekday(ds[0]) + 6) % 7; // 月はじまり
     const cells = [...Array(lead).fill('<span class="cal__blank"></span>'), ...ds.map((d) => {
       const n = counts.get(d), w = weekday(d);
@@ -480,8 +478,9 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
     : '<p class="lead">日付を2回押すと、1回目が始まり、2回目が終わりの日になります。色が濃い日ほど開く市が多く、数字は常設＋単発の件数です。</p>';
+  const janBtn = `<button type="button" class="btn btn--ghost btn--sm janbtn" data-hidejan aria-pressed="${hideJan}">${hideJan ? '1月を表示する' : '1月を隠す'}</button>`;
   const head = `<h2 class="section__title">カレンダー<span class="month__n">${esc(data.region)}${zl(zone).length ? `・${esc(zoneText(zone))}` : ''}で開く市の数</span></h2>`;
-  return head + stayForm(stay, stayOpen, periods) + hint + `<div class="cals">${cal}</div>` + planSection(data.full || data, stay, planArmed) + (on ? calAgenda(data, zone, stay) : '');
+  return head + stayForm(stay, stayOpen, periods) + hint + janBtn + `<div class="cals">${cal}</div>` + planSection(data.full || data, stay, planArmed) + (on ? calAgenda(data, zone, stay) : '');
 }
 /** カレンダーの下：えらんだ期間の日ごとの予定（名前と時間だけ。くわしくは「この日を見る」） */
 function calAgenda(data, zone, stay) {

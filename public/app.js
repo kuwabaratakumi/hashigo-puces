@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=de0614e1';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=de0614e1';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=093aa664';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, regionAreas, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=093aa664';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -9,7 +9,8 @@ const store = {
 const VIEWS = ['all', 'day', 'hashigo', 'saved', 'course', 'best', 'calendar'];
 const state = {
   data: null,
-  view: 'all', // 開いたときはいつも全日程から
+  view: 'calendar', // 開いたときはいつもカレンダーから
+  hideJan: store.get('hashigo-puces:hideJan', false),
   region: store.get('hashigo-puces:region', 'パリ'),
   zonesBy: store.get('hashigo-puces:zones', null) || (() => { const z = store.get('hashigo-puces:zone', 'すべて'); return z && z !== 'すべて' ? { パリ: [z] } : {}; })(),
   zone: [], // いま見ている地方で、えらんでいるエリア（空なら すべて）
@@ -151,6 +152,7 @@ function act(t) {
     render();
     $('#mapbox')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
   }
+  else if ('hidejan' in t.dataset) { state.hideJan = !state.hideJan; store.set('hashigo-puces:hideJan', state.hideJan); }
   else if (t.dataset.zone) {
     const z = t.dataset.zone, cur = state.zonesBy[state.region] || [];
     state.zonesBy[state.region] = z === 'すべて' ? [] : cur.includes(z) ? cur.filter((x) => x !== z) : [...cur, z];
@@ -172,7 +174,7 @@ function act(t) {
 }
 
 function bind() {
-  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
+  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-hidejan],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#foldbtn')) { state.fold = !state.fold; state.frPanel = false; store.set('hashigo-puces:fold', state.fold); return render(); }
     if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.menu = false; return render(); }
