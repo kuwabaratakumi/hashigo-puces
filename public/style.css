@@ -572,3 +572,17 @@ a { color: inherit; }
 .top > .frpanel { top: 72px; }
 .regionbar { border-top: 1px solid rgba(255,255,255,.25); }
 .top .regionbar { background: var(--surface); color: var(--ink); }
+
+/* 地方ごとのほんのりした色分け */
+[data-region="パリ"] { --rc: #0055a4; --rt: #eef4fb; }
+[data-region="リヨン"] { --rc: #c0662b; --rt: #fdf3ec; }
+[data-region="南仏"] { --rc: #c99a1b; --rt: #fdf7e6; }
+[data-region="ボルドー"] { --rc: #9a3b58; --rt: #fbeff3; }
+[data-region="トゥールーズ"] { --rc: #cc5d7a; --rt: #fdeff3; }
+[data-region="アルザス"] { --rc: #6b4fa0; --rt: #f3effa; }
+[data-region="ミラノ"] { --rc: #1f8a4c; --rt: #ecf7f0; }
+.card[data-type][data-region] { border-left-color: var(--rc); background: linear-gradient(var(--rt), var(--rt)), var(--surface); }
+.card[data-type][data-z] { border-left-color: var(--z); }
+.agenda__list li[data-region] { border-left: 3px solid var(--rc); padding-left: 6px; background: var(--rt); border-radius: 4px; }
+.regionbar .chip--region[data-region] { background: var(--rt); border-color: var(--rc); color: var(--ink); }
+.regionbar .chip--region[data-region][aria-pressed="true"] { background: var(--rc); border-color: var(--rc); color: #fff; }
