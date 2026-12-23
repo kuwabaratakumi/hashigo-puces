@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=8e2c7e79';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=8e2c7e79';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=8e2c7e79';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=c9789c8f';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=c9789c8f';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=c9789c8f';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -624,7 +624,7 @@ function planSection(full, stay, armed) {
       <input name="name" required maxlength="60" placeholder="名前（例：書店シェイクスピア）" aria-label="名前">
       <input name="addr" maxlength="120" placeholder="住所（わかれば）" aria-label="住所">
       <button type="submit" class="btn btn--sm">予定に足す</button></form>`;
-  if (!days.length) return `<section class="plan-sec"><h2 class="section__title">行く予定<span class="month__n">まだありません</span></h2><p class="lead">下の日ごとの一覧で、行きたい市の「行く」にチェックを入れてください。蚤の市のほか、お店や場所も足せます。</p>${form}</section>`;
+  if (!days.length) return `<section class="plan-sec"><h2 class="section__title">行く予定<span class="month__n">まだありません</span></h2><p class="lead">行きたい市にチェックを入れてください。蚤の市の他にもお店や場所も足せます。</p>${form}</section>`;
   const n = days.reduce((a, x) => a + x.stops.length, 0);
   const rows = days.map(({ d, stops }) => `<li class="planday"><div class="planday__head"><b class="num">${mdw(d)}</b><span>${stops.length}か所</span></div>
       <ol class="stops">${stops.map((x) => `<li><span class="stops__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '時間は要確認'}</span><span class="stops__n"><a href="${esc(gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.region !== 'パリ' ? `<small>（${esc(x.region)}）</small>` : ''}</span><button type="button" class="plan__x" data-plan-del="${d}|${esc(x.key)}" aria-label="${esc(x.name)}を予定から外す">×</button></li>`).join('')}</ol>
