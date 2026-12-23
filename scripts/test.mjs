@@ -178,7 +178,7 @@ console.log('テストOK');
   assert.ok(!one.includes('stayday') && one.includes('id="stayTo"'));
   // 地図: 見出しとピン
   const map = zoneMap(paris, 'すべて', true, '2027-01-03');
-  assert.ok(map.includes('パリのエリアからえらぶ') && map.includes('class="map__pin"'));
+  assert.ok(map.includes('パリのエリア') && map.includes('class="map__pin"'));
   // カードの帯の色はエリアの番号
   assert.ok(marketCard(paris.markets.find((m) => m.zone === '左岸'), null).includes(`data-z="${data.zones.indexOf('左岸')}"`));
   console.log('滞在・ピンテストOK');

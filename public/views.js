@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=ed5be849';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=ed5be849';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=ed5be849';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=9be6bb29';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=9be6bb29';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=9be6bb29';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -370,7 +370,7 @@ export function regionAreas(data, region, zone, open) {
   const count = (z) => data.markets.filter((m) => m.region === region && m.zone === z).length;
   const keys = ['すべて', ...zs].map((z) => `<button type="button" class="map__key map__key--town" data-zone="${esc(z)}" data-zr="${esc(region)}" aria-pressed="${z === 'すべて' ? !zl(zone).some((x) => ZR[x] === region) : zl(zone).includes(z)}">${esc(z)}${z === 'すべて' ? '' : `<span class="chip__n">${count(z)}</span>`}</button>`).join('');
   return `<details class="mapbox" id="mapbox" ${open ? 'open' : ''}>
-    <summary>${esc(region)}のエリアからえらぶ<span class="mapbox__now">${nowText(zone, region)}</span></summary>
+    <summary>${esc(region)}のエリア<span class="mapbox__now">${nowText(zone, region)}</span></summary>
     <div class="mapbox__body"><div class="map__legend map__legend--towns">${keys}<p class="map__note">町や地区のボタンを押すと、その場所の市だけを表示します。いくつでも選べます。もう一度押すと外れます。</p></div></div>
   </details>`;
 }
@@ -385,7 +385,7 @@ export function zoneMap(data, zone, open, date) {
   const pins = pinsOn(data, date).map((p) => `<g class="map__pin" data-zone="${esc(p.zone)}" data-z="${idx(p.zone)}" ${inZone(zone, p.zone) ? '' : 'data-dim'} role="button" tabindex="0" aria-label="${esc(p.name)}（${esc(p.zone)}）" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><title>${esc(p.name)}${p.event ? '（単発）' : ''}</title><path d="M0 0C-3-7-9-11-9-17a9 9 0 1 1 18 0C9-11 3-7 0 0Z"/><circle cy="-17" r="3.6"/></g>`).join('');
   const legend = ['すべて', ...data.zones].map((z) => `<button type="button" class="map__key" data-zone="${esc(z)}" data-zr="パリ" data-z="${idx(z)}" aria-pressed="${z === 'すべて' ? !zl(zone).some((x) => ZR[x] === 'パリ') : zl(zone).includes(z)}">${z === 'すべて' ? '' : '<i></i>'}${esc(z)}</button>`).join('');
   return `<details class="mapbox" id="mapbox" ${open ? 'open' : ''}>
-    <summary>パリのエリアからえらぶ<span class="mapbox__now">${nowText(zone, 'パリ')}</span></summary>
+    <summary>パリのエリア<span class="mapbox__now">${nowText(zone, 'パリ')}</span></summary>
     <div class="mapbox__body">
       <div class="map__legend">${legend}<p class="map__note">数字は区。ピンは、えらんだ日に開く市（常設と単発）です。常設は住所の近く、単発は区の中心に立てています。サン＝トゥアンは「右岸・北」に入れています。</p></div>
       <svg class="map" viewBox="-4 -30 ${MAP_W + 8} ${MAP_H + 34}" role="group" aria-label="パリ20区の地図。区やピンを押すとエリアをえらべます">${paths}${nums}${pins}</svg>
@@ -473,15 +473,15 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
     const cells = [...Array(lead).fill('<span class="cal__blank"></span>'), ...ds.map((d) => {
       const n = counts.get(d), w = weekday(d);
       const attrs = [n ? '' : 'data-empty', w === 0 ? 'data-sun' : w === 6 ? 'data-sat' : '', d === today ? 'data-today' : '', inStay(d) ? 'data-stay' : '', on && d === stay.from ? 'data-from' : '', on && d === stay.to ? 'data-to' : '', d === pick ? 'data-pick' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${(n / max).toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${n}件${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span><span class="cal__n">${n || '–'}</span></button>`;
+      return `<button type="button" class="cal__day" data-date="${d}" style="--lv:${(n / max).toFixed(2)}" ${attrs} aria-pressed="${inStay(d) || d === pick}" aria-label="${mdw(d)} ${n}件${inStay(d) ? '（えらんだ期間）' : ''}"><span class="cal__d">${Number(d.slice(8))}</span><span class="cal__n">${n ? `${n}<small>件</small>` : '–'}</span></button>`;
     })];
     return `<section class="cal"><h3 class="cal__title">${ym.slice(0, 4)}年 ${Number(ym.slice(5))}月</h3><div class="cal__grid">${['月', '火', '水', '木', '金', '土', '日'].map((w) => `<span class="cal__w">${w}</span>`).join('')}${cells.join('')}</div></section>`;
   }).join('');
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
-    : '<p class="lead">日付を2回押すと、1回目が始まり、2回目が終わりの日になります。色が濃い日ほど開く市が多く、数字は常設＋単発の件数です。</p>';
+    : '<p class="lead">日付を2回押すと、1回目が始まり、2回目が終わりの日になります。色が濃い日ほど開く市が多く、「3件」はその日に開く市（常設＋単発）の数です。</p>';
   const janBtn = `<button type="button" class="btn btn--ghost btn--sm janbtn" data-hidejan aria-pressed="${hideJan}">${hideJan ? '1月を表示する' : '1月を隠す'}</button>`;
-  const head = `<h2 class="section__title">カレンダー<span class="month__n">${esc(data.region)}${zl(zone).length ? `・${esc(zoneText(zone))}` : ''}で開く市の数</span></h2>`;
+  const head = `<h2 class="section__title">カレンダー</h2>`;
   return head + stayForm(stay, stayOpen, periods) + hint + janBtn + `<div class="cals">${cal}</div>` + planSection(data.full || data, stay, planArmed) + (on ? calAgenda(data, zone, stay) : '');
 }
 /** カレンダーの下：えらんだ期間の日ごとの予定（名前と時間だけ。くわしくは「この日を見る」） */

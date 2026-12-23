@@ -358,10 +358,8 @@ a { color: inherit; }
 .cal__day[style*="--lv:0."][style*="--lv:0.0"], .cal__day[data-empty] { background: #f1f3f7; color: #9aa1ab; }
 .cal__d { font-family: var(--num); font-size: 14px; line-height: 1.1; }
 .cal__n { font-family: var(--num); font-weight: 700; font-size: 18px; line-height: 1.1; }
-.cal__day:not([data-empty])[style*="--lv:0.5"], .cal__day:not([data-empty])[style*="--lv:0.6"], .cal__day:not([data-empty])[style*="--lv:0.7"], .cal__day:not([data-empty])[style*="--lv:0.8"], .cal__day:not([data-empty])[style*="--lv:0.9"], .cal__day[style*="--lv:1.00"] { color: #fff; }
 .cal__day[data-sun] .cal__d { color: #d62b25; }
 .cal__day[data-sat] .cal__d { color: var(--accent); }
-.cal__day[style*="--lv:0.5"] .cal__d, .cal__day[style*="--lv:0.6"] .cal__d, .cal__day[style*="--lv:0.7"] .cal__d, .cal__day[style*="--lv:0.8"] .cal__d, .cal__day[style*="--lv:0.9"] .cal__d, .cal__day[style*="--lv:1.00"] .cal__d { color: #fff; }
 .cal__day[data-today] { outline: 2px solid var(--ink); outline-offset: -2px; }
 .cal__day:hover { filter: brightness(.95); }
 .plan .course__links { flex: none; }
@@ -521,3 +519,14 @@ a { color: inherit; }
 .favmap a { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
 .favmap a:hover { background: var(--grey-bg); }
 .favmap small { color: var(--ink-2); }
+
+/* カレンダーの日：日付は大きく太く、市の数は「3件」の丸いラベルに */
+.cal__day { background: color-mix(in srgb, var(--accent) calc(var(--lv) * 24%), #fff); border: 1px solid var(--soft-line); gap: 3px; padding: 5px 0 6px; min-height: 58px; }
+.cal__day[data-empty] { background: #f1f3f7; }
+.cal__d { font-size: 17px; font-weight: 700; color: var(--ink); }
+.cal__day[data-sun] .cal__d { color: #d62b25; }
+.cal__day[data-sat] .cal__d { color: var(--accent); }
+.cal__n { font-size: 12px; font-weight: 700; line-height: 1; color: #fff; background: var(--accent); border-radius: 999px; padding: 3px 7px; }
+.cal__n small { font-size: 10px; font-weight: 600; margin-left: 1px; }
+.cal__day[data-empty] .cal__n { background: transparent; color: #9aa1ab; padding: 3px 0; }
+.cal__day[data-empty] .cal__d { color: #9aa1ab; }
