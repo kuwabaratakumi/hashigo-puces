@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=e5e36db6';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=e5e36db6';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=e5e36db6';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=27227283';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=27227283';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=27227283';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -257,16 +257,18 @@ function periodBar(stay, periods = []) {
   const same = (p) => p.from === stay.from && p.to === stay.to;
   const chips = periods.map((p) => `<span class="pchip${same(p) ? ' is-on' : ''}"><button type="button" class="pchip__go" data-period="${esc(p.from)}|${esc(p.to)}">${md(p.from)}〜${md(p.to)}</button><button type="button" class="pchip__del" data-period-del="${esc(p.from)}|${esc(p.to)}" aria-label="${md(p.from)}〜${md(p.to)} を消す">×</button></span>`).join('');
   const save = on && !periods.some(same) ? '<button type="button" class="btn btn--ghost btn--sm" data-period-save>この期間を保存</button>' : '';
-  return save || chips ? `<div class="periodbar">${save}${chips ? `<span class="stay__saved">${chips}</span>` : ''}</div>` : '';
+  return { save, chips: chips ? `<div class="periodbar"><span class="stay__saved">${chips}</span></div>` : '' };
 }
 /** 期間を選ぶ：期間中に開く市を、日付ごとにすべて並べる（はしごのルートは「日を選ぶ」で出す） */
+/** カードの右下に「行く」のチェックを足す（チェックした市は、行くコースに入る） */
+const withPlan = (d, key, name, html) => html.replace(/(<article[^>]*>)/, `$1<label class="card__chk" title="行くコースに入れる"><input type="checkbox" data-plan="${d}|${esc(key)}"${isPlanned(d, key) ? ' checked' : ''} aria-label="${esc(name)}を行くコースに入れる"></label>`);
 export function viewHashigo(data, { zone, stay, stayOpen = true, periods = [], noBar = false }) {
-  const form = noBar ? '' : periodBar(stay, periods);
+  const pb = periodBar(stay, periods), form = noBar ? '' : pb.save + pb.chips;
   if (!(stay.from && stay.to)) return noBar ? '' : form + '<p class="empty">期間をえらぶと、そのあいだに開く市を日付ごとに並べます</p>';
   const days = [];
   for (let d = stay.from; d <= stay.to; d = addDays(d, 1)) days.push(d);
   const rows = days.map((d) => ({ d, ms: marketsOn(data.markets, d).filter((x) => inZone(zone, x.market.zone)), es: eventsOn(data.events, d).filter((e) => inZone(zone, e.zone)) }));
-  const html = rows.map((r) => `<section class="stayday"><h2 class="stayday__title">${mdw(r.d)}<span class="month__n">${r.ms.length + r.es.length ? `常設 ${r.ms.length} ・ 単発 ${r.es.length}` : '開く市なし'}</span></h2>${hashigoCourses(data, r.d, zone, 'おすすめのはしごコース', true)}${r.ms.length + r.es.length ? grid([...r.ms.map((x) => marketCard(x.market, x.hours)), ...r.es.map((e) => eventCard(e, data.eventsMeta.source))]) : ''}</section>`).join('');
+  const html = rows.map((r) => `<section class="stayday"><h2 class="stayday__title">${mdw(r.d)}<span class="month__n">${r.ms.length + r.es.length ? `常設 ${r.ms.length} ・ 単発 ${r.es.length}` : '開く市なし'}</span></h2>${hashigoCourses(data, r.d, zone, 'おすすめのはしごコース', true)}${r.ms.length + r.es.length ? grid([...r.ms.map((x) => withPlan(r.d, x.market.id, x.market.name, marketCard(x.market, x.hours))), ...r.es.map((e) => withPlan(r.d, eventKey(e), e.place, eventCard(e, data.eventsMeta.source)))]) : ''}</section>`).join('');
   return form + (noBar ? '' : `<div class="summary"><p><b class="num">${mdw(stay.from)}</b> 〜 <b class="num">${mdw(stay.to)}</b>（${days.length}日間）</p></div>`) + stale(data, stay.to) + html;
 }
 
@@ -450,7 +452,7 @@ export function viewBest(data, { zone }) {
 }
 
 /** カレンダー：1月・2月の月ごとの表。日付を2回押して期間をえらぶと、その期間に開く市を日ごとに並べる */
-export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [], planArmed = false, hideJan = false, display = 'list' }) {
+export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, pick = '', stayOpen = true, periods = [], planArmed = false, hideJan = false, display = 'list', calMonth = '2027-02' }) {
   // フランスとミラノ（イタリア）は合算しない。別々の数を出す
   const counts = new Map(periodDays().map((d) => {
     const its = openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて'));
@@ -462,7 +464,9 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
   const inStay = (d) => on && d >= stay.from && d <= stay.to;
   const months = new Map();
   for (const d of counts.keys()) { const ym = d.slice(0, 7); if (!months.has(ym)) months.set(ym, []); months.get(ym).push(d); }
-  const cal = [...months].map(([ym, ds]) => {
+  const monthKeys = [...months.keys()];
+  const curM = monthKeys.includes(calMonth) ? calMonth : monthKeys.at(-1);
+  const cal = [...months].filter(([ym]) => ym === curM).map(([ym, ds]) => {
     const lead = (weekday(ds[0]) + 6) % 7; // 月はじまり
     const cells = [...Array(lead).fill('<span class="cal__blank"></span>'), ...ds.map((d) => {
       const c = counts.get(d), n = c.fr + c.it, w = weekday(d), lv = Math.max(c.fr, c.it) / max;
@@ -474,9 +478,10 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
     : '';
-  const janBtn = '<div class="calnav"><button type="button" class="btn btn--ghost btn--sm" data-calnav="-1" aria-label="前の月">‹ 前の月</button><button type="button" class="btn btn--ghost btn--sm" data-calnav="1" aria-label="次の月">次の月 ›</button></div>';
+  const pbar = periodBar(stay, periods);
+  const janBtn = `<div class="calhead"><div class="caltabs" role="group" aria-label="月">${monthKeys.map((ym) => `<button type="button" data-calmonth="${ym}" aria-pressed="${ym === curM}">${Number(ym.slice(5))}月</button>`).join('')}</div>${pbar.save}</div>`;
   const head = '';
-  return head + hint + janBtn + `<div class="cals">${cal}</div>` + periodBar(stay, periods) + (on ? `<div class="seg" role="group" aria-label="表示の切りかえ">${[['list', 'リスト'], ['card', 'カード']].map(([v, t]) => `<button type="button" data-display="${v}" aria-pressed="${display === v}">${t}</button>`).join('')}</div>` + (display === 'card' ? viewHashigo(data, { zone, stay, noBar: true }) : calAgenda(data, zone, stay)) : '');
+  return head + hint + janBtn + `<div class="cals">${cal}</div>` + pbar.chips + (on ? `<div class="seg" role="group" aria-label="表示の切りかえ">${[['list', 'リスト'], ['card', 'カード']].map(([v, t]) => `<button type="button" data-display="${v}" aria-pressed="${display === v}">${t}</button>`).join('')}</div>` + (display === 'card' ? viewHashigo(data, { zone, stay, noBar: true }) : calAgenda(data, zone, stay)) : '');
 }
 /** カレンダーの下：えらんだ期間の日ごとの予定（名前と時間だけ。くわしくは「この日を見る」） */
 export function viewList(data, { zone, stay }) {

@@ -594,3 +594,12 @@ a { color: inherit; }
 .cals { align-items: flex-start; }
 .top__inner { justify-content: flex-start; gap: 10px; }
 .top__inner .brand { margin-right: auto; }
+
+.cals { display: block !important; overflow: visible; }
+.cals > .cal { flex: none; }
+.calhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.caltabs { display: inline-flex; border: 1px solid var(--soft-line); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.caltabs button { border: 0; background: transparent; padding: 6px 18px; font: inherit; font-size: 14px; cursor: pointer; }
+.caltabs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.card__chk { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: inline-flex; align-items: center; background: #fff; border: 1px solid var(--soft-line); border-radius: 8px; padding: 6px; cursor: pointer; }
+.card__chk input { width: 22px; height: 22px; accent-color: var(--accent); }

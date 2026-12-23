@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=e5e36db6';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=e5e36db6';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=27227283';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=27227283';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -11,6 +11,7 @@ const state = {
   data: null,
   view: 'calendar', // 開いたときはいつもカレンダーから
   hideJan: false,
+  calMonth: '2027-02',
   display: store.get('hashigo-puces:display', 'list'), // 選んだ期間の見せ方：list / card
   region: store.get('hashigo-puces:region', 'パリ'),
   regions: store.get('hashigo-puces:regions', null), // えらんでいる地方（いくつでも）
@@ -41,7 +42,6 @@ setPlan(plan);
 const $ = (s, el = document) => el.querySelector(s);
 
 function render() {
-  const calScroll = document.querySelector('.cals')?.scrollLeft || 0;
   const today = parisToday();
   const all = state.data;
   if (state.region === 'ストラスブール') state.region = 'アルザス'; // 前の名前で保存していた人
@@ -83,11 +83,6 @@ function render() {
   const allBtn = `<button type="button" class="btn btn--ghost btn--sm mapall" data-mapall aria-pressed="${state.mapOpen}">エリア欄を${state.mapOpen ? 'すべて閉じる' : 'すべて開く'}</button>`;
   void allBtn; void area; // エリアの詳細（細かいエリア・地図）は表示しない
   $('#main').innerHTML = body;
-  const cs = document.querySelector('.cals');
-  if (cs) {
-    if (!state.calInit) { state.calInit = true; cs.scrollLeft = cs.clientWidth * (cs.children.length - 1); } // はじめは2月
-    else if (calScroll) cs.scrollLeft = calScroll;
-  }
 }
 
 function toggleFav(btn) {
@@ -177,7 +172,7 @@ function act(t) {
   }
   else if (t.dataset.display) { state.display = t.dataset.display; store.set('hashigo-puces:display', state.display); }
   else if ('mapall' in t.dataset) { state.mapOpen = !state.mapOpen; store.set('hashigo-puces:map', state.mapOpen); }
-  else if (t.dataset.calnav) { const c = document.querySelector('.cals'); c?.scrollBy({ left: Number(t.dataset.calnav) * c.clientWidth, behavior: 'smooth' }); return; }
+  else if (t.dataset.calmonth) { state.calMonth = t.dataset.calmonth; }
   else if (t.dataset.zone) {
     const z = t.dataset.zone, r = z === 'すべて' ? t.dataset.zr : zoneRegion(z), cur = state.zonesBy[r] || [];
     if (z === 'すべて' && !r) state.zonesBy = {};
@@ -200,7 +195,7 @@ function act(t) {
 }
 
 function bind() {
-  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-fav-csv],[data-mapall],[data-display],[data-calnav],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
+  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-fav-csv],[data-mapall],[data-display],[data-calmonth],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.menu = false; return render(); }
     if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; return render(); }
