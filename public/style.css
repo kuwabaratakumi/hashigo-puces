@@ -672,3 +672,8 @@ a { color: inherit; }
 .toast button { border: 0; background: transparent; color: #8ab4f8; font: inherit; font-weight: 700; cursor: pointer; }
 /* お気に入り（☆）は開いたカードの右下 */
 .agenda__more > .card .star { top: auto; bottom: 10px; right: 12px; }
+/* 開いたカードの中身は横いっぱい。右上は閉じるボタン、右下は☆の分だけ避ける */
+.agenda__more .card { padding-right: 16px; }
+.agenda__more .card .card__when { padding-right: 48px; }
+.agenda__more .card .card__links { padding-right: 48px; }
+.agenda__more .card .card__head, .agenda__more .card .card__meta, .agenda__more .card .card__name, .agenda__more .card .card__fr, .agenda__more .card .card__badges { width: 100%; max-width: none; }
