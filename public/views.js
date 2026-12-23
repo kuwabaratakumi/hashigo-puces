@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=99624889';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=99624889';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=99624889';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=c30d74de';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=c30d74de';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=c30d74de';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -499,9 +499,9 @@ function calAgenda(data, zone, stay) {
     + `<ol class="agenda">${rows.map(({ d, items }) => {
       const w = weekday(d);
       const list = items.length
-        ? `<ul class="agenda__list">${items.map((x) => `<li${SAVED.fav[x.key] ? ' class="is-fav"' : ''}><label class="agenda__chk" title="行く予定に入れる"><input type="checkbox" data-plan="${d}|${esc(x.key)}"${isPlanned(d, x.key) ? ' checked' : ''} aria-label="${esc(x.name)}を行く予定に入れる"><span>行く</span></label><span class="agenda__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '単発'}</span><span>${SAVED.fav[x.key] ? '★ ' : ''}${esc(x.name)}</span></li>`).join('')}</ul>`
+        ? `<ul class="agenda__list">${items.map((x) => `<li${SAVED.fav[x.key] ? ' class="is-fav"' : ''}><label class="agenda__chk" title="行く予定に入れる"><input type="checkbox" data-plan="${d}|${esc(x.key)}"${isPlanned(d, x.key) ? ' checked' : ''} aria-label="${esc(x.name)}を行く予定に入れる"></label><details class="agenda__more"><summary><span class="agenda__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '単発'}</span><span>${SAVED.fav[x.key] ? '★ ' : ''}${esc(x.name)}</span></summary>${x.m ? marketCard(x.m.market, x.m.hours) : eventCard(x.e, data.eventsMeta.source)}</details></li>`).join('')}</ul>`
         : '<p class="agenda__none">開く市なし</p>';
-      return `<li class="agenda__day"${w === 0 ? ' data-sun' : w === 6 ? ' data-sat' : ''}><div class="agenda__dt"><b class="num">${md(d)}</b><span>${DOW[w]}</span></div><div class="agenda__body">${list}</div>${items.length ? `<button type="button" class="btn btn--ghost btn--sm" data-goto="${d}">この日を見る</button>` : ''}</li>`;
+      return `<li class="agenda__day"${w === 0 ? ' data-sun' : w === 6 ? ' data-sat' : ''}><div class="agenda__dt"><b class="num">${md(d)}</b><span>${DOW[w]}</span></div><div class="agenda__body">${list}</div></li>`;
     }).join('')}</ol>`;
 }
 

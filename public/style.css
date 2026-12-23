@@ -558,3 +558,12 @@ a { color: inherit; }
 .calnav { display: flex; gap: 8px; margin: 0 0 8px; }
 /* パソコン以外では、エリア欄を本文の下へ */
 .mapall { margin-bottom: 8px; }
+
+.agenda__list li { align-items: flex-start; }
+.agenda__more { flex: 1 1 auto; min-width: 0; }
+.agenda__more > summary { display: flex; gap: 8px; cursor: pointer; list-style: none; padding: 1px 0; }
+.agenda__more > summary::-webkit-details-marker { display: none; }
+.agenda__more > summary::after { content: "▾"; margin-left: auto; color: var(--ink-2); }
+.agenda__more[open] > summary::after { content: "▴"; }
+.agenda__more > .card { margin: 6px 0 8px; }
+.agenda__day { grid-template-columns: 3.6em minmax(0, 1fr); }
