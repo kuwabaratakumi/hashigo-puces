@@ -251,3 +251,17 @@ console.log('テストOK');
   V.setPlan({});
   console.log('複数エリア・行く予定テストOK');
 }
+
+// 複数の地方をえらんだら、はしごは地方ごとに出る
+{
+  const fs = await import('node:fs');
+  const V = await import('../public/views.js');
+  const j = JSON.parse(fs.readFileSync(new URL('../public/data/puces.json', import.meta.url), 'utf8'));
+  V.setZoneRegions({});
+  const sel = ['パリ', '南仏'];
+  const data = { ...j, sel, region: sel.join('・'), markets: j.markets.filter((m) => sel.includes(m.region)) };
+  const html = V.hashigoCourses(data, '2027-01-09', [], 'この日のはしご');
+  assert.ok(html.includes('南仏で、この日に開く市'), '南仏のはしごが出る');
+  assert.ok(html.length > 0);
+  console.log('地方ごとのはしごテストOK');
+}

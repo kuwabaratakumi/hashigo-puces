@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=79ea0b1c';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=79ea0b1c';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=79ea0b1c';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=ed5be849';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=ed5be849';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=ed5be849';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -237,6 +237,10 @@ function combo(data, group, markets, events, single) {
 }
 /** その日の、条件にあうはしご（エリアでしぼる） */
 function combosOn(data, date, zone, region = 'パリ') {
+  // 複数の地方をえらんでいるときは、地方ごとに出す（地方どうしは離れているので、まとめない）
+  if ((data.sel || []).length > 1) {
+    return data.sel.flatMap((r) => combosOn({ ...data, sel: [r], region: r, markets: data.markets.filter((m) => m.region === r), events: r === 'パリ' ? data.events : [], groups: r === 'パリ' ? data.groups : [] }, date, zone, r));
+  }
   // 地方は、その地方でその日に開く市を1つにまとめる（町どうしは離れていることがある）
   if (!(data.sel || [region]).includes('パリ')) {
     const ms = marketsOn(data.markets, date).filter((x) => inZone(zone, x.market.zone));
