@@ -619,3 +619,10 @@ a { color: inherit; }
 .agenda__more > summary::after { margin-left: 4px; }
 .agenda__more > summary .star { position: static; flex: none; }
 .agenda__more > .card .star { display: none; }
+
+/* 一覧の1行はカードの見出し部分。押すとカード全体が開き（その間、1行は隠れる）、カードの空いたところを押すともどる */
+.agenda__more[open] > summary { display: none; }
+.agenda__more[open] > .card { margin: 0; cursor: pointer; }
+.agenda__more > .card .star { display: inline-flex; }
+.agenda__list li:has(.agenda__more[open]) { background: transparent; border-left: 0; padding-left: 0; }
+.agenda__more[open] > .card a, .agenda__more[open] > .card button { cursor: pointer; }

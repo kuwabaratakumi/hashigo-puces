@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=340270ec';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=340270ec';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=e596c54a';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=e596c54a';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -201,6 +201,9 @@ function bind() {
     if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; return render(); }
     if (state.menu && !e.target.closest('#menu')) { state.menu = false; render(); }
     if (state.frPanel && !e.target.closest('#frpanel, .areawrap, #menu, #mapbtn')) { state.frPanel = false; render(); }
+    // 開いたカードの空いたところを押すと、もとの1行にもどる
+    const oc = e.target.closest('.agenda__more > .card');
+    if (oc && !e.target.closest('a, button, input, label, textarea, summary') && e.target.closest('details') === oc.parentElement) { oc.parentElement.open = false; return; }
     const t = e.target.closest(SEL);
     if (t && t.dataset.fav && t.closest('summary')) e.preventDefault(); // ☆を押しても詳細は開閉しない
     if (t) act(t);
