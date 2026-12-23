@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=fa904f43';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=fa904f43';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=340270ec';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=340270ec';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -201,7 +201,9 @@ function bind() {
     if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; return render(); }
     if (state.menu && !e.target.closest('#menu')) { state.menu = false; render(); }
     if (state.frPanel && !e.target.closest('#frpanel, .areawrap, #menu, #mapbtn')) { state.frPanel = false; render(); }
-    const t = e.target.closest(SEL); if (t) act(t);
+    const t = e.target.closest(SEL);
+    if (t && t.dataset.fav && t.closest('summary')) e.preventDefault(); // ☆を押しても詳細は開閉しない
+    if (t) act(t);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.pick && !state.frPanel && !state.menu) { state.pick = ''; render(); return; }
     if (e.key === 'Escape' && (state.frPanel || state.menu)) { state.frPanel = false; state.menu = false; render(); $('#menubtn').focus(); } });

@@ -606,3 +606,16 @@ a { color: inherit; }
 
 .favmap__ttl { margin: 14px 0 4px; font-size: 14px; border-top: 1px solid var(--soft-line); padding-top: 10px; }
 .stops__n a { color: inherit; }
+
+/* 日ごとの一覧：日付の下に、横いっぱいで */
+.agenda__day { display: block; padding: 10px 14px 12px; }
+.agenda__dt { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.agenda__dt b { display: inline; }
+.agenda__body { width: 100%; }
+.agenda__list { width: 100%; }
+.agenda__list li { width: 100%; }
+.agenda__more > summary { align-items: center; }
+.agenda__nm { flex: 1 1 auto; min-width: 0; }
+.agenda__more > summary::after { margin-left: 4px; }
+.agenda__more > summary .star { position: static; flex: none; }
+.agenda__more > .card .star { display: none; }
