@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=99b7ae8f';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=99b7ae8f';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=99b7ae8f';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=8e2c7e79';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=8e2c7e79';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=8e2c7e79';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -312,10 +312,12 @@ const FR_DESC = {
   'アルザス': 'ストラスブール旧市街のブロカント市と古本市、サン＝ルイの月例ブロカント。1〜2月のオベルネの骨董サロン、ミュルーズのコレクターズ・サロン（絵はがきなど）も入れています。',
 };
 export function franceMap(data, region) {
+  const sel = Array.isArray(region) ? region : [region];
+  const isOn = (r) => sel.includes(r);
   const count = (r) => data.markets.filter((m) => m.region === r).length;
-  const pin = (r, c) => `<g class="fr__pin" data-region="${esc(r)}" role="button" tabindex="0" aria-pressed="${r === region}" aria-label="${esc(r)}（${count(r)}件）">
-      <title>${esc(r)}（${count(r)}件）</title><circle class="fr__dot" cx="${c.x}" cy="${c.y}" r="${r === region ? 19 : 15}"/>${(FR_EXTRA[r] || []).map((t) => `<circle class="fr__town" cx="${t.x}" cy="${t.y}" r="4"/><text class="fr__town-name" x="${t.x}" y="${t.y + 24}">${t.n}</text>`).join('')}<text class="fr__label" x="${Math.min(c.x, FR_W + FR_IT - 50)}" y="${c.y - 17}">${esc(r)}</text></g>`;
-  const sud = `<g class="fr__pin" data-region="南仏" role="button" tabindex="0" aria-pressed="${region === '南仏'}" aria-label="南仏（${count('南仏')}件）">
+  const pin = (r, c) => `<g class="fr__pin" data-region="${esc(r)}" role="button" tabindex="0" aria-pressed="${isOn(r)}" aria-label="${esc(r)}（${count(r)}件）">
+      <title>${esc(r)}（${count(r)}件）</title><circle class="fr__dot" cx="${c.x}" cy="${c.y}" r="${isOn(r) ? 19 : 15}"/>${(FR_EXTRA[r] || []).map((t) => `<circle class="fr__town" cx="${t.x}" cy="${t.y}" r="4"/><text class="fr__town-name" x="${t.x}" y="${t.y + 24}">${t.n}</text>`).join('')}<text class="fr__label" x="${Math.min(c.x, FR_W + FR_IT - 50)}" y="${c.y - 17}">${esc(r)}</text></g>`;
+  const sud = `<g class="fr__pin" data-region="南仏" role="button" tabindex="0" aria-pressed="${isOn('南仏')}" aria-label="南仏（${count('南仏')}件）">
       <title>南仏（${count('南仏')}件）</title><ellipse class="fr__zone" cx="515" cy="522" rx="98" ry="30"/>
       ${FR_SUD.map((c) => `<circle class="fr__town" cx="${c.x}" cy="${c.y}" r="4"/>`).join('')}
       <text class="fr__label" x="515" y="490">南仏</text>
@@ -325,7 +327,7 @@ export function franceMap(data, region) {
       <path class="fr__land" d="${FR_OUTLINE}"/>
       ${pin('パリ', FR_CITIES['パリ'])}${pin('リヨン', FR_CITIES['リヨン'])}${pin('ボルドー', FR_CITIES['ボルドー'])}${pin('トゥールーズ', FR_CITIES['トゥールーズ'])}${pin('アルザス', FR_CITIES['アルザス'])}${pin('ミラノ', FR_CITIES['ミラノ'])}${sud}
     </svg>
-    <p class="fr__desc"><b>${esc(region)}</b>　${esc(FR_DESC[region] || '')}</p>
+    <p class="fr__desc">地図の丸を押すと、そのエリアを選べます（複数OK）。赤が選んでいるエリアです。ミラノはイタリアなので、地図の右に離して置いています。</p>
     `;
 }
 

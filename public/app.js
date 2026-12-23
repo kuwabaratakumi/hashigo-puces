@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=99b7ae8f';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=99b7ae8f';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=8e2c7e79';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=8e2c7e79';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -20,6 +20,7 @@ const state = {
   planArmed: false,
   mapOpen: store.get('hashigo-puces:map', true),
   frPanel: false,
+  frMap: false,
   fold: store.get('hashigo-puces:fold', false),
   menu: false,
   stayOpen: store.get('hashigo-puces:stayOpen', true),
@@ -66,7 +67,7 @@ function render() {
   document.querySelectorAll('.iconbtn[data-view]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)) });
   $('#regions').innerHTML = parisRow(all, sel) + regionChips(all, sel);
   $('#days').hidden = true; // ヘッダーの日付は出さない
-  const fp = $('#frpanel'); fp.innerHTML = favPanel(all, state.stay, state.planArmed); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel));
+  const fp = $('#frpanel'); fp.innerHTML = favPanel(all, state.stay, state.planArmed); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel)); const fm = $('#frmap'); fm.innerHTML = state.frMap ? franceMap(all, [...state.regions]) : ''; fm.hidden = !state.frMap;
   
   $('#menu').hidden = !state.menu; $('#menubtn').setAttribute('aria-expanded', String(state.menu));
   const body = state.view === 'hashigo' ? viewHashigo(data, state)
@@ -129,7 +130,7 @@ function act(t) {
   } else if (t.dataset.view) { state.view = t.dataset.view; state.pick = ''; }
   else if (t.dataset.menu) {
     state.menu = false;
-    if (t.dataset.menu === 'map') { state.frPanel = true; render(); return; }
+    if (t.dataset.menu === 'map') { state.frMap = true; state.frPanel = false; state.menu = false; render(); return; }
     if (['course', 'best'].includes(t.dataset.menu)) { state.view = t.dataset.menu; render(); $('#main').scrollIntoView({ block: 'start' }); return; }
     state.view = 'saved'; render();
     const el = t.dataset.menu === 'memo' ? $('#sec-memo') : ($('#sec-fav') || $('#main'));
@@ -166,7 +167,7 @@ function act(t) {
     store.set('hashigo-puces:region', state.region); store.set('hashigo-puces:regions', state.regions);
   }
   else if ('favCsv' in t.dataset) { download('puces-favorites.csv', favCsv(state.data), 'text/csv;charset=utf-8'); return; }
-  else if ('frclose' in t.dataset) state.frPanel = false;
+  else if ('frclose' in t.dataset) { state.frPanel = false; state.frMap = false; }
   else if ('areamap' in t.dataset) {
     // 下の「パリのエリアからえらぶ」を開いて、そこまで流す
     state.mapOpen = true; store.set('hashigo-puces:map', true);
@@ -203,10 +204,11 @@ function act(t) {
 function bind() {
   const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-fav-csv],[data-mapall],[data-daytoggle],[data-unhide],[data-display],[data-calmonth],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.menu = false; return render(); }
-    if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; return render(); }
+    if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.frMap = false; state.menu = false; return render(); }
+    if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; state.frMap = false; return render(); }
     if (state.menu && !e.target.closest('#menu')) { state.menu = false; render(); }
     if (state.frPanel && !e.target.closest('#frpanel, .areawrap, #menu, #mapbtn')) { state.frPanel = false; render(); }
+    if (state.frMap && !e.target.closest('#frmap, #menu, #menubtn')) { state.frMap = false; render(); }
     const cb = e.target.closest('[data-agenda-close]');
     if (cb) { cb.closest('details').open = false; return; }
     // 開いたカードの空いたところを押すと、もとの1行にもどる
