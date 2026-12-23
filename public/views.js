@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=e596c54a';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=e596c54a';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=e596c54a';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=1dbbe5e0';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=1dbbe5e0';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=1dbbe5e0';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -488,19 +488,25 @@ export function viewList(data, { zone, stay }) {
   const on = stay && stay.from && stay.to;
   return calAgenda(data, zone, on ? stay : { from: PERIOD.start, to: PERIOD.end });
 }
+// 一覧から外した行（スワイプ）と、たたんだ日。app.js が持つ
+let HIDDEN = {}, CLOSED = {};
+export const setListState = (h, c) => { HIDDEN = h; CLOSED = c; };
 function calAgenda(data, zone, stay) {
   const days = [];
   for (let d = stay.from; d <= stay.to; d = addDays(d, 1)) days.push(d);
   const rows = days.map((d) => ({ d, items: openItems(data, d).filter((x) => inZone(zone, x.zone || 'すべて')).sort(byOpen) }));
+  const nHidden = rows.reduce((a, r) => a + r.items.filter((x) => HIDDEN[`${r.d}|${x.key}`]).length, 0);
+  rows.forEach((r) => { r.all = r.items.length; r.items = r.items.filter((x) => !HIDDEN[`${r.d}|${x.key}`]); });
   const total = rows.filter((r) => r.items.length).length;
   return ''
     + stale(data, stay.to)
-    + `<ol class="agenda">${rows.map(({ d, items }) => {
-      const w = weekday(d);
+    + (nHidden ? `<p class="agenda__hidden"><button type="button" class="btn btn--ghost btn--sm" data-unhide>消した ${nHidden}件を戻す</button></p>` : '')
+    + `<ol class="agenda">${rows.map(({ d, items, all }) => {
+      const w = weekday(d), closed = Boolean(CLOSED[d]);
       const list = items.length
         ? `<ul class="agenda__list">${items.map((x) => `<li data-rg="${esc(x.region)}"${SAVED.fav[x.key] ? ' class="is-fav"' : ''}><label class="agenda__chk" title="行く予定に入れる"><input type="checkbox" data-plan="${d}|${esc(x.key)}"${isPlanned(d, x.key) ? ' checked' : ''} aria-label="${esc(x.name)}を行く予定に入れる"></label><details class="agenda__more"><summary><span class="agenda__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '単発'}</span><span class="agenda__nm">${esc(x.name)}</span>${star(x.key, x.name)}</summary>${x.m ? marketCard(x.m.market, x.m.hours) : eventCard(x.e, data.eventsMeta.source)}</details></li>`).join('')}</ul>`
-        : '<p class="agenda__none">開く市なし</p>';
-      return `<li class="agenda__day"${w === 0 ? ' data-sun' : w === 6 ? ' data-sat' : ''}><div class="agenda__dt"><b class="num">${md(d)}</b><span>${DOW[w]}</span></div><div class="agenda__body">${list}</div></li>`;
+        : `<p class="agenda__none">${all ? '消しました' : '開く市なし'}</p>`;
+      return `<li class="agenda__day"${w === 0 ? ' data-sun' : w === 6 ? ' data-sat' : ''}${closed ? ' data-closed' : ''}><button type="button" class="agenda__dt" data-daytoggle="${d}" aria-expanded="${!closed}"><b class="num">${md(d)}</b><span>${DOW[w]}</span>${closed ? `<small class="agenda__cnt">${items.length}件</small>` : ''}<i class="chev" aria-hidden="true"></i></button><div class="agenda__body">${list}</div></li>`;
     }).join('')}</ol>`;
 }
 

@@ -626,3 +626,18 @@ a { color: inherit; }
 .agenda__more > .card .star { display: inline-flex; }
 .agenda__list li:has(.agenda__more[open]) { background: transparent; border-left: 0; padding-left: 0; }
 .agenda__more[open] > .card a, .agenda__more[open] > .card button { cursor: pointer; }
+
+/* リストの仕上げ */
+.agenda__dt { appearance: none; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; width: 100%; text-align: left; padding: 0; display: flex; align-items: center; gap: 8px; }
+.agenda__dt .chev { margin-left: auto; }
+.agenda__cnt { color: var(--ink-2); font-size: 12.5px; }
+.agenda__day[data-closed] .agenda__body { display: none; }
+.agenda__day[data-closed] .agenda__dt { margin-bottom: 0; }
+.chev { display: inline-block; width: 8px; height: 8px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; flex: none; }
+.agenda__day[data-closed] .agenda__dt .chev { transform: rotate(-45deg); }
+.agenda__list li { align-items: center; touch-action: pan-y; user-select: none; }
+.agenda__chk { align-self: center; padding-top: 0; }
+.agenda__more > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg) translate(-2px, -2px); margin: 0 8px 0 4px; flex: none; }
+.agenda__more[open] > summary::after { content: ""; }
+.agenda__hidden { margin: 0 0 8px; }
+.agenda__more .card { user-select: text; }

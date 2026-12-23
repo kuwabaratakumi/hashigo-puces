@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=e596c54a';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=e596c54a';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=1dbbe5e0';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=1dbbe5e0';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -39,6 +39,10 @@ setSaved(saved);
 // 行く予定：{ '2027-01-09': [{ k: 市のid }, { k: 'c:…', n, a, r }] }
 let plan = store.get('hashigo-puces:plan', {});
 setPlan(plan);
+// 一覧から消した行（スワイプ）：{ '日付|キー': true }。たたんだ日はこの画面だけ
+let hidden = store.get('hashigo-puces:hidden', {});
+const closedDays = {};
+setListState(hidden, closedDays);
 const $ = (s, el = document) => el.querySelector(s);
 
 function render() {
@@ -171,6 +175,8 @@ function act(t) {
     $('#mapbox')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
   }
   else if (t.dataset.display) { state.display = t.dataset.display; store.set('hashigo-puces:display', state.display); }
+  else if (t.dataset.daytoggle) { const d = t.dataset.daytoggle; if (closedDays[d]) delete closedDays[d]; else closedDays[d] = true; }
+  else if ('unhide' in t.dataset) { hidden = {}; store.set('hashigo-puces:hidden', hidden); setListState(hidden, closedDays); }
   else if ('mapall' in t.dataset) { state.mapOpen = !state.mapOpen; store.set('hashigo-puces:map', state.mapOpen); }
   else if (t.dataset.calmonth) { state.calMonth = t.dataset.calmonth; }
   else if (t.dataset.zone) {
@@ -195,7 +201,7 @@ function act(t) {
 }
 
 function bind() {
-  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-fav-csv],[data-mapall],[data-display],[data-calmonth],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
+  const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-fav-csv],[data-mapall],[data-daytoggle],[data-unhide],[data-display],[data-calmonth],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.menu = false; return render(); }
     if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; return render(); }
@@ -259,6 +265,36 @@ function bind() {
   strip.addEventListener('touchmove', (e) => { if (drag?.touch) { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); startRoll(); } else clearTimeout(hold); }, { passive: false });
   strip.addEventListener('touchend', () => { clearTimeout(hold); if (drag?.touch) { const moved = drag.moved; finish(); if (moved) suppress = true, setTimeout(() => { suppress = false; }, 400); } });
   strip.addEventListener('touchcancel', () => { clearTimeout(hold); drag = null; strip.querySelectorAll('.day[data-drag]').forEach((d) => d.removeAttribute('data-drag')); });
+  // 一覧の行を左右にスワイプして消す（もどすときは「消した◯件を戻す」）
+  {
+    let sw = null, swiped = false;
+    const THRESH = 90;
+    document.addEventListener('pointerdown', (e) => {
+      const li = e.target.closest?.('.agenda__list > li');
+      if (!li || e.target.closest('input, label, a, textarea, .card') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      sw = { li, x: e.clientX, y: e.clientY, dx: 0, on: false, id: e.pointerId };
+    });
+    document.addEventListener('pointermove', (e) => {
+      if (!sw || e.pointerId !== sw.id) return;
+      const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+      if (!sw.on) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) { sw.on = true; sw.li.setPointerCapture?.(e.pointerId); } else if (Math.abs(dy) > 12) { sw = null; return; } else return; }
+      sw.dx = dx; sw.li.style.transition = 'none'; sw.li.style.transform = `translateX(${dx}px)`; sw.li.style.opacity = String(Math.max(.25, 1 - Math.abs(dx) / 260));
+    });
+    const end = (e) => {
+      if (!sw || e.pointerId !== sw.id) return;
+      const { li, dx, on } = sw; sw = null;
+      if (!on) return;
+      swiped = true; setTimeout(() => { swiped = false; }, 400);
+      if (Math.abs(dx) >= THRESH) {
+        const k = li.querySelector('input[data-plan]')?.dataset.plan;
+        if (k) { hidden[k] = true; store.set('hashigo-puces:hidden', hidden); setListState(hidden, closedDays); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+      }
+      li.style.transition = 'transform .15s, opacity .15s'; li.style.transform = ''; li.style.opacity = '';
+    };
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    document.addEventListener('click', (e) => { if (swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
   // 行く予定：カレンダーの「行く」のチェック。描きなおしても、チェックの場所にもどる
   document.addEventListener('change', (e) => {
     const t = e.target;
