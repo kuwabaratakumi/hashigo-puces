@@ -236,7 +236,7 @@ console.log('テストOK');
   assert.ok(fp.includes('google.com/maps/search') && fp.includes('data-fav-csv'), 'お気に入りの地図リンクとCSV');
   assert.ok(V.favCsv(j).includes(j.markets[0].name), 'お気に入りCSV');
   V.setSaved({ fav: {}, memo: {}, note: '' });
-  assert.ok(V.favPanel(j).includes('まだお気に入りがありません'));
+  assert.ok(V.favPanel(j).includes('行くコース'));
   const day = '2027-01-09';
   const sat = j.markets.find((m) => m.region === 'パリ' && m.hours[6]);
   V.setPlan({ [day]: [{ k: sat.id }, { k: 'c:x1', n: 'テスト書店', a: '37 Rue de la Bûcherie, 75005 Paris', r: 'パリ' }] });
