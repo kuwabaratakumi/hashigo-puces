@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=086fe95a';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=086fe95a';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=e62e57a3';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=e62e57a3';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -269,7 +269,16 @@ function bind() {
   strip.addEventListener('touchcancel', () => { clearTimeout(hold); drag = null; strip.querySelectorAll('.day[data-drag]').forEach((d) => d.removeAttribute('data-drag')); });
   // 一覧の行を左右にスワイプして消す（もどすときは「消した◯件を戻す」）
   {
-    let sw = null, swiped = false;
+    let sw = null, swiped = false, trash = null, undoTimer = null;
+    // しばらくのあいだ「元にもどす」を出す
+    const showUndo = (k) => {
+      document.querySelector('.toast')?.remove(); clearTimeout(undoTimer);
+      const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+      el.innerHTML = '<span>一覧から消しました</span><button type="button" data-undo>元にもどす</button>';
+      document.body.append(el);
+      el.querySelector('[data-undo]').addEventListener('click', () => { delete hidden[k]; store.set('hashigo-puces:hidden', hidden); setListState(hidden, closedDays); el.remove(); const y = window.scrollY; render(); window.scrollTo(0, y); });
+      undoTimer = setTimeout(() => el.remove(), 7000);
+    };
     const THRESH = 90;
     document.addEventListener('pointerdown', (e) => {
       const li = e.target.closest?.('.agenda__list > li');
@@ -280,16 +289,24 @@ function bind() {
       if (!sw || e.pointerId !== sw.id) return;
       const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
       if (!sw.on) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) { sw.on = true; sw.li.setPointerCapture?.(e.pointerId); } else if (Math.abs(dy) > 12) { sw = null; return; } else return; }
+      if (!trash) { // 動かしている間、行の下に赤いゴミ箱を出す
+        trash = document.createElement('div'); trash.className = 'agenda__trash';
+        trash.style.cssText = `top:${sw.li.offsetTop}px;height:${sw.li.offsetHeight}px;`;
+        trash.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+        sw.li.parentNode.append(trash);
+      }
+      trash.dataset.side = dx < 0 ? 'right' : 'left';
       sw.dx = dx; sw.li.style.transition = 'none'; sw.li.style.transform = `translateX(${dx}px)`; sw.li.style.opacity = String(Math.max(.25, 1 - Math.abs(dx) / 260));
     });
     const end = (e) => {
       if (!sw || e.pointerId !== sw.id) return;
       const { li, dx, on } = sw; sw = null;
+      if (!(Math.abs(dx) >= THRESH)) { trash?.remove(); trash = null; }
       if (!on) return;
       swiped = true; setTimeout(() => { swiped = false; }, 400);
       if (Math.abs(dx) >= THRESH) {
         const k = li.querySelector('input[data-plan]')?.dataset.plan;
-        if (k) { hidden[k] = true; store.set('hashigo-puces:hidden', hidden); setListState(hidden, closedDays); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+        if (k) { hidden[k] = true; store.set('hashigo-puces:hidden', hidden); setListState(hidden, closedDays); trash?.remove(); trash = null; const y = window.scrollY; render(); window.scrollTo(0, y); showUndo(k); return; }
       }
       li.style.transition = 'transform .15s, opacity .15s'; li.style.transform = ''; li.style.opacity = '';
     };

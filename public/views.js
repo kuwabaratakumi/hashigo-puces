@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=086fe95a';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=086fe95a';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=086fe95a';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=e62e57a3';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=e62e57a3';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=e62e57a3';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -481,7 +481,7 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
   const pbar = periodBar(stay, periods);
   const janBtn = `<div class="calhead"><div class="caltabs" role="group" aria-label="月">${monthKeys.map((ym) => `<button type="button" data-calmonth="${ym}" aria-pressed="${ym === curM}">${Number(ym.slice(5))}月</button>`).join('')}</div>${pbar.save}</div>`;
   const head = '';
-  return head + hint + janBtn + `<div class="cals">${cal}</div>` + pbar.chips + (on ? `<div class="seg" role="group" aria-label="表示の切りかえ">${[['list', 'リスト'], ['card', 'カード']].map(([v, t]) => `<button type="button" data-display="${v}" aria-pressed="${display === v}">${t}</button>`).join('')}</div>` + (display === 'card' ? viewHashigo(data, { zone, stay, noBar: true }) : calAgenda(data, zone, stay)) : '');
+  return head + hint + janBtn + `<div class="cals">${cal}</div>` + pbar.chips + (on ? calAgenda(data, zone, stay) : '');
 }
 /** カレンダーの下：えらんだ期間の日ごとの予定（名前と時間だけ。くわしくは「この日を見る」） */
 export function viewList(data, { zone, stay }) {
