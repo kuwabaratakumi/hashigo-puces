@@ -543,3 +543,18 @@ a { color: inherit; }
 .cal__legend { font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
 .cal__dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin: 0 3px 0 0; vertical-align: baseline; }
 .cal__dot--it { background: #1f8a4c; }
+
+/* ヘッダーの下の地方ボタン */
+.regionbar { background: var(--surface); border-bottom: 1px solid var(--soft-line); }
+.regionbar .tools { padding-block: 8px; }
+.regionbar .areas { display: flex; flex-wrap: wrap; gap: 6px; }
+.regionbar .chip--region { border-color: var(--soft-line); background: #fff; color: var(--ink); }
+.regionbar .chip--region[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.regionbar .chip--region[data-region="ミラノ"] { background: rgba(120, 200, 140, .22); border-color: #9fe0b2; color: #17653a; }
+.regionbar .chip--region[data-region="ミラノ"][aria-pressed="true"] { background: #1f8a4c; color: #fff; border-color: #1f8a4c; }
+/* カレンダーは月ごとに横にスライド */
+.cals { display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; scrollbar-width: thin; }
+.cals > .cal { flex: 0 0 100%; scroll-snap-align: start; box-sizing: border-box; }
+.calnav { display: flex; gap: 8px; margin: 0 0 8px; }
+/* パソコン以外では、エリア欄を本文の下へ */
+.mapall { margin-bottom: 8px; }

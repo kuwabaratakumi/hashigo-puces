@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=ce859c30';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=ce859c30';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=ce859c30';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=99624889';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=99624889';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=99624889';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -472,7 +472,7 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
   const inStay = (d) => on && d >= stay.from && d <= stay.to;
   const months = new Map();
   for (const d of counts.keys()) { const ym = d.slice(0, 7); if (!months.has(ym)) months.set(ym, []); months.get(ym).push(d); }
-  const cal = [...months].filter(([ym]) => !(hideJan && ym.endsWith('-01'))).map(([ym, ds]) => {
+  const cal = [...months].map(([ym, ds]) => {
     const lead = (weekday(ds[0]) + 6) % 7; // 月はじまり
     const cells = [...Array(lead).fill('<span class="cal__blank"></span>'), ...ds.map((d) => {
       const c = counts.get(d), n = c.fr + c.it, w = weekday(d), lv = Math.max(c.fr, c.it) / max;
@@ -484,7 +484,7 @@ export function viewCalendar(data, today, { zone, stay = { from: '', to: '' }, p
   const hint = pick
     ? `<p class="stay__pick" role="status">始まり ${mdw(pick)} をえらびました。終わりの日を押してください（同じ日をもう一度押すと1日だけ。Esc でやめる）</p>`
     : '';
-  const janBtn = `<button type="button" class="btn btn--ghost btn--sm janbtn" data-hidejan aria-pressed="${hideJan}">${hideJan ? '1月を表示する' : '1月を隠す'}</button>`;
+  const janBtn = '<div class="calnav"><button type="button" class="btn btn--ghost btn--sm" data-calnav="-1" aria-label="前の月">‹ 前の月</button><button type="button" class="btn btn--ghost btn--sm" data-calnav="1" aria-label="次の月">次の月 ›</button></div>';
   const head = '';
   return head + stayForm(stay, stayOpen, periods) + hint + janBtn + `<div class="cals">${cal}</div>` + (on ? calAgenda(data, zone, stay) : '');
 }
