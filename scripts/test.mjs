@@ -87,7 +87,7 @@ console.log('テストOK');
     assert.ok(m.hours.some(Boolean), `${m.id} に開く曜日がある`);
   }
   const by = (r) => j.markets.filter((m) => m.region === r).length;
-  assert.ok(by('パリ') === 7 && by('リヨン') >= 1 && by('南仏') >= 1 && by('ボルドー') >= 1);
+  assert.ok(by('パリ') === 8 && by('リヨン') >= 1 && by('南仏') >= 1 && by('ボルドー') >= 1);
   // 2027-01-03（日）はボルドーとリヨンの日曜の市が開く
   const { marketsOn } = await import('../public/schedule.js');
   const open = (r) => marketsOn(j.markets.filter((m) => m.region === r), '2027-01-03').map((x) => x.market.id);

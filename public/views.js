@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=a6eb348e';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=a6eb348e';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=a6eb348e';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=2f8de797';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=2f8de797';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=2f8de797';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -616,6 +616,23 @@ export function planCsv(full) {
 export function planText(full) {
   return planDays(full).map(({ d, stops }) => `■ ${mdw(d)}\n` + stops.map((x, i) => `${i + 1}. ${x.open ? `${hm(x.open)}〜${hm(x.close)} ` : ''}${x.name}\n   ${gmaps(x.addr)}`).join('\n')).join('\n\n');
 }
+function planDates(stay) {
+  const list = [];
+  for (let d = (stay.from && stay.to) ? stay.from : PERIOD.start; d <= ((stay.from && stay.to) ? stay.to : PERIOD.end); d = addDays(d, 1)) list.push(d);
+  return list;
+}
+/** 行きたいお店の候補（パリ・ミラノの専門店）。日付をえらんで「予定に足す」 */
+function shopSection(full, stay) {
+  const shops = full.shops || [];
+  if (!shops.length) return '';
+  const list = planDates(stay);
+  const item = (x) => `<li><div class="shops__main"><a href="${esc(gmaps(`${x.nameFr || x.name} ${x.address}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b></a><small>${esc(x.region)}・${esc(x.kind)}</small><span class="shops__note">${esc(x.note)}</span><span class="shops__addr" lang="fr">${esc(x.address)}</span></div><button type="button" class="btn btn--sm" data-shop-add="${esc(x.id)}">予定に足す</button></li>`;
+  const by = (r) => shops.filter((x) => x.region === r);
+  return `<section class="shops"><h3 class="favmap__ttl">行きたいお店（候補）</h3>
+    <label class="shops__date">足す日 <select data-shop-date aria-label="予定に足す日">${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}</select></label>
+    ${['パリ', 'ミラノ'].filter((r) => by(r).length).map((r) => `<h4 class="shops__rg" data-rg="${r}">${r}</h4><ul class="shops__list">${by(r).map(item).join('')}</ul>`).join('')}
+    <p class="lead">営業日や時間は、行く前にお店の公式ページなどで確かめてください。</p></section>`;
+}
 function planSection(full, stay, armed) {
   const days = planDays(full);
   const list = [];
@@ -657,10 +674,10 @@ export function favPlaces(full) {
 export function favPanel(full, stay = { from: '', to: '' }, armed = false) {
   const ps = favPlaces(full);
   const head = '<div class="frpanel__head"><b>行くコース（チェックした市）</b><button type="button" class="frpanel__close" data-frclose aria-label="とじる">×</button></div>';
-  if (!ps.length) return head + planSection(full, stay, armed);
+  if (!ps.length) return head + planSection(full, stay, armed) + shopSection(full, stay);
   const groups = [ps.filter((x) => x.region === 'パリ'), ps.filter((x) => x.region !== 'パリ')];
   const routes = groups.map((g, i) => (g.length < 2 ? [] : planRoutes(g, i === 0 ? 'walking' : 'driving').map((u, n, a) => `<a class="btn btn--ghost btn--sm" href="${esc(u)}" target="_blank" rel="noopener">${i === 0 ? 'パリ' : 'パリ以外'}を順にまわるルート${a.length > 1 ? ` ${n + 1}` : ''}</a>`))).flat();
-  return head + planSection(full, stay, armed) + `<h3 class="favmap__ttl">お気に入り（★）</h3><ul class="favmap">${ps.map((x) => `<li><a href="${esc(gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><small>${esc(x.region)}${x.note ? `・${esc(x.note)}` : ''}</small></a></li>`).join('')}</ul>
+  return head + planSection(full, stay, armed) + shopSection(full, stay) + `<h3 class="favmap__ttl">お気に入り（★）</h3><ul class="favmap">${ps.map((x) => `<li><a href="${esc(gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><small>${esc(x.region)}${x.note ? `・${esc(x.note)}` : ''}</small></a></li>`).join('')}</ul>
     <div class="course__links">${routes.join('')}<button type="button" class="btn btn--ghost btn--sm" data-fav-csv>マイマップ用CSV</button></div>`;
 }
 export function favCsv(full) {
