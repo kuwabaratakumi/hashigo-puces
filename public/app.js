@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=45ef501e';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setShopBy, setMyShops, shopPanel, parseMapsShare, setSaved, setZones, starLabel, esc } from './views.js?v=45ef501e';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=9dc0297a';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, encodeShare, decodeShare, shareBox, setShopBy, setMyShops, shopPanel, parseMapsShare, setSaved, setZones, starLabel, esc } from './views.js?v=9dc0297a';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -21,6 +21,7 @@ const state = {
   mapOpen: store.get('hashigo-puces:map', true),
   frPanel: false,
   shopPanel: false,
+  share: null, // 届いた共有リンクの予定
   frMap: false,
   fold: store.get('hashigo-puces:fold', false),
   menu: false,
@@ -70,6 +71,7 @@ function render() {
   document.querySelectorAll('.iconbtn[data-view]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)) });
   $('#regions').innerHTML = parisRow(all, sel) + regionChips(all, sel);
   $('#days').hidden = true; // ヘッダーの日付は出さない
+  $('#sharebox').innerHTML = shareBox(all, state.share); $('#sharebox').hidden = !state.share;
   const sp = $('#shoppanel'); sp.innerHTML = state.shopPanel ? shopPanel(all, state.stay) : ''; sp.hidden = !state.shopPanel; $('#shopbtn').setAttribute('aria-expanded', String(state.shopPanel));
   const fp = $('#frpanel'); fp.innerHTML = favPanel(all, state.stay, state.planArmed); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel)); const fm = $('#frmap'); fm.innerHTML = state.frMap ? franceMap(all, [...state.regions]) : ''; fm.hidden = !state.frMap;
   
@@ -407,12 +409,50 @@ function bind() {
   }, true);
 }
 
+// 共有リンク（#share=…）を受け取る
+function readShareHash() {
+  const m = /^#share=([\w-]+)$/.exec(location.hash);
+  if (!m) return false;
+  const sh = decodeShare(m[1]);
+  state.share = sh || { bad: true };
+  return true;
+}
+function closeShare() { state.share = null; history.replaceState(null, '', location.pathname + location.search); }
+document.addEventListener('click', (e) => {
+  const t = e.target.closest?.('[data-plan-share],[data-share-import],[data-share-close]');
+  if (!t) return;
+  if ('shareClose' in t.dataset) { closeShare(); render(); return; }
+  if (t.dataset.shareImport) {
+    const sh = state.share; if (!sh?.p) return;
+    if (t.dataset.shareImport === 'replace') { plan = {}; store.set('hashigo-puces:plan', plan); setPlan(plan); }
+    for (const [d, items] of Object.entries(sh.p)) savePlan(d, (l) => [...l, ...items.filter((it) => !l.some((x) => x.k === it.k))]);
+    if (sh.s && !(state.stay.from && state.stay.to)) { state.stay = sh.s; store.set('hashigo-puces:stay', state.stay); }
+    closeShare(); state.frPanel = true; state.shopPanel = false; state.menu = false; state.frMap = false;
+    render(); return;
+  }
+  // 自分の予定を共有リンクにしてコピー
+  const url = `${location.origin}${location.pathname}#share=${encodeShare(plan, state.stay)}`;
+  const done = (txt) => { t.textContent = txt; setTimeout(() => { t.textContent = '共有リンクをコピー'; }, 2200); };
+  const fallback = () => {
+    done('下のリンクをコピーしてください');
+    let i = t.parentElement.querySelector('input[data-share-url]');
+    if (!i) { i = document.createElement('input'); i.readOnly = true; i.dataset.shareUrl = ''; i.className = 'shareurl'; i.setAttribute('aria-label', '共有リンク'); t.parentElement.append(i); }
+    i.value = url; i.focus(); i.select();
+  };
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    navigator.share({ title: 'ぷらり！蚤の市の予定', text: 'フランス蚤の市の行く予定です', url }).catch((err) => { if (err?.name !== 'AbortError') fallback(); });
+  } else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(() => done('コピーしました'), fallback);
+  else fallback();
+});
+addEventListener('hashchange', () => { if (readShareHash() && state.data) render(); });
+
 async function main() {
   try {
     state.data = await fetch(`data/puces.json?t=${Date.now()}`).then((r) => r.json());
     setZones(state.data.zones);
     $('#builtAt').textContent = `データ更新 ${new Date(state.data.builtAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}（日本時間）`;
     bind();
+    readShareHash();
     render();
   } catch (err) {
     $('#main').innerHTML = `<p class="empty">データを読み込めませんでした（${esc(err.message)}）</p>`;

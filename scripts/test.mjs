@@ -278,3 +278,20 @@ console.log('テストOK');
   assert.equal(V.parseMapsShare('https://maps.app.goo.gl/only').name, '');
   console.log('マップ共有の読み取りテストOK');
 }
+
+// 予定の共有リンク
+{
+  const V = await import('../public/views.js');
+  const plan = { '2027-01-09': [{ k: 'p001' }, { k: 'c:u1', n: 'ブキニスト 書店', a: '1 Quai, 75005 Paris', r: 'パリ', u: 'https://maps.app.goo.gl/abc' }], '未定': [{ k: 'c:u2', n: 'お店', u: 'https://evil.example/x' }] };
+  const code = V.encodeShare(plan, { from: '2027-01-08', to: '2027-01-10' });
+  assert.ok(/^[\w-]+$/.test(code), 'URLに使える文字だけ');
+  const back = V.decodeShare(code);
+  assert.deepEqual(back.s, { from: '2027-01-08', to: '2027-01-10' });
+  assert.equal(back.p['2027-01-09'].length, 2);
+  assert.equal(back.p['2027-01-09'][1].n, 'ブキニスト 書店');
+  assert.equal(back.p['2027-01-09'][1].u, 'https://maps.app.goo.gl/abc');
+  assert.equal(back.p['未定'][0].u, undefined, '地図以外のリンクは捨てる');
+  assert.equal(V.decodeShare('!!!'), null); assert.equal(V.decodeShare(''), null);
+  assert.equal(V.decodeShare(Buffer.from(JSON.stringify({ v: 2, p: {} })).toString('base64url')), null);
+  console.log('共有リンクテストOK');
+}

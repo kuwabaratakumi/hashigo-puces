@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=45ef501e';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=45ef501e';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=45ef501e';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=9dc0297a';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=9dc0297a';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=9dc0297a';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -639,6 +639,63 @@ export function planCsv(full) {
 export function planText(full) {
   return planDays(full).map(({ d, stops }) => `■ ${dl(d)}\n` + stops.map((x, i) => `${i + 1}. ${x.open ? `${hm(x.open)}〜${hm(x.close)} ` : ''}${x.name}\n   ${gmaps(x.addr)}`).join('\n')).join('\n\n');
 }
+/* ---------- 予定を共有（リンクに予定を入れる。サーバーには何も送らない） ---------- */
+const SHARE_URL = /^https:\/\/(www\.google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/;
+const ISO_OR_UND = /^(\d{4}-\d\d-\d\d|未定)$/;
+/** 行く予定（と滞在期間）を、リンクの #share= 以降に入れる文字列にする */
+export function encodeShare(plan, stay) {
+  const p = {};
+  for (const [d, l] of Object.entries(plan || {})) {
+    if (!ISO_OR_UND.test(d) || !l?.length) continue;
+    p[d] = l.map(({ k, n, a, r, u }) => { const o = { k }; if (n) o.n = n; if (a) o.a = a; if (r) o.r = r; if (u) o.u = u; return o; });
+  }
+  const o = { v: 1, p };
+  if (stay?.from && stay?.to) o.s = [stay.from, stay.to];
+  let bin = '';
+  new TextEncoder().encode(JSON.stringify(o)).forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+/** 受け取ったリンクの文字列を予定にもどす。読めない・おかしいものは null。中身は長さや形を確かめて、地図以外のリンクは捨てる */
+export function decodeShare(str) {
+  try {
+    const bin = atob(String(str).replace(/-/g, '+').replace(/_/g, '/'));
+    const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    if (!o || o.v !== 1 || typeof o.p !== 'object') return null;
+    const cut = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+    const p = {};
+    for (const d of Object.keys(o.p).slice(0, 70)) {
+      if (!ISO_OR_UND.test(d) || !Array.isArray(o.p[d])) continue;
+      const items = o.p[d].slice(0, 30).filter((x) => x && typeof x.k === 'string' && x.k.length <= 60).map((x) => {
+        const it = { k: x.k };
+        if (x.n) it.n = cut(x.n, 80); if (x.a) it.a = cut(x.a, 160); if (x.r) it.r = cut(x.r, 12);
+        if (typeof x.u === 'string' && x.u.length <= 300 && SHARE_URL.test(x.u)) it.u = x.u;
+        return it;
+      });
+      if (items.length) p[d] = items;
+    }
+    const s = Array.isArray(o.s) && o.s.length === 2 && o.s.every((x) => /^\d{4}-\d\d-\d\d$/.test(x)) ? { from: o.s[0], to: o.s[1] } : null;
+    return { p, s };
+  } catch { return null; }
+}
+/** 受け取った予定を見せる欄。ルートはそのまま Googleマップで開ける。取りこむ／閉じるボタンつき */
+export function shareBox(full, share) {
+  if (!share) return '';
+  if (share.bad) return `<section class="sharebox"><h2 class="section__title">共有リンク</h2><p class="lead">リンクを読み取れませんでした。送ってくれた人に、もう一度コピーして送ってもらってください。</p><div class="course__links"><button type="button" class="btn btn--ghost" data-share-close>閉じる</button></div></section>`;
+  const own = PLAN;
+  PLAN = share.p;
+  let days;
+  try { days = planDays(full); } finally { PLAN = own; }
+  const n = days.reduce((a, x) => a + x.stops.length, 0);
+  if (!n) return `<section class="sharebox"><h2 class="section__title">共有された予定</h2><p class="lead">この期間に表示できる予定が入っていませんでした。</p><div class="course__links"><button type="button" class="btn btn--ghost" data-share-close>閉じる</button></div></section>`;
+  const rows = days.map(({ d, stops }) => `<li class="planday"><div class="planday__head"><b class="num">${dl(d)}</b><span>${stops.length}か所</span></div>
+      <ol class="stops">${stops.map((x) => `<li><span class="stops__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '時間は要確認'}</span><span class="stops__n"><a href="${esc(x.url || gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.region !== 'パリ' ? `<small>（${esc(x.region)}）</small>` : ''}</span></li>`).join('')}</ol>
+      ${dayRoutes(stops)}</li>`).join('');
+  const hasOwn = Object.values(own).some((l) => l?.length);
+  return `<section class="sharebox"><h2 class="section__title">共有された予定<span class="month__n">${days.length}日・${n}か所</span></h2>
+    <p class="lead">届いた予定です。このまま見たり、ルートを Googleマップで開いたりできます。取りこむと、自分の「行く予定」に入ります。</p>
+    <ul class="planlist">${rows}</ul>
+    <div class="course__links"><button type="button" class="btn" data-share-import="merge">自分の予定に追加</button>${hasOwn ? '<button type="button" class="btn btn--ghost" data-share-import="replace">自分の予定をこれに置きかえる</button>' : ''}<button type="button" class="btn btn--ghost" data-share-close>閉じる</button></div></section>`;
+}
 function planDates(stay) {
   const list = [];
   for (let d = (stay.from && stay.to) ? stay.from : PERIOD.start; d <= ((stay.from && stay.to) ? stay.to : PERIOD.end); d = addDays(d, 1)) list.push(d);
@@ -691,8 +748,9 @@ function planSection(full, stay, armed) {
   return `<section class="plan-sec"><h2 class="section__title">行く予定<span class="month__n">${days.length}日・${n}か所</span></h2>
     <ul class="planlist">${rows}</ul>
     <div class="planout"><b>Googleマップに登録する</b>
+      <p class="lead"><b>共有：</b>「共有リンクをコピー」で、この予定（ルート）を入れたリンクができます。LINE やメールで送ると、受け取った人がそのまま見て、自分の予定に取りこめます。リンクを知っている人はだれでも見られます。</p>
       <p class="lead">「マイマップ用CSV」を保存して、Googleマイマップで「新しい地図を作成」→「インポート」にこのファイルを入れてください。「住所」の列で場所をえらび、タイトルは「名前」にすると、予定の場所にピンが立ちます。</p>
-      <div class="course__links"><button type="button" class="btn" data-plan-csv>マイマップ用CSVを保存</button><a class="btn btn--ghost" href="https://www.google.com/maps/d/" target="_blank" rel="noopener">Googleマイマップを開く</a><button type="button" class="btn btn--ghost" data-plan-copy>予定をコピー</button>${clear}</div></div>
+      <div class="course__links"><button type="button" class="btn" data-plan-csv>マイマップ用CSVを保存</button><a class="btn btn--ghost" href="https://www.google.com/maps/d/" target="_blank" rel="noopener">Googleマイマップを開く</a><button type="button" class="btn btn--ghost" data-plan-copy>予定をコピー</button><button type="button" class="btn" data-plan-share>共有リンクをコピー</button>${clear}</div></div>
 </section>`;
 }
 

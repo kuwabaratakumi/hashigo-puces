@@ -732,3 +732,7 @@ a { color: inherit; }
 .shops__list li .plan__x { flex: none; }
 .top__inner .shopbtn { margin-left: auto; }
 .top__inner .shopbtn + .mapbtn { margin-left: 0; }
+/* 共有された予定 */
+.sharebox { max-width: 960px; margin: 12px auto; padding: 14px; background: var(--surface); border: 2px solid var(--rt, #0055a5); border-radius: 14px; box-sizing: border-box; }
+@media (max-width: 1000px) { .sharebox { margin: 12px 8px; } }
+.shareurl { flex: 1 0 100%; font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid var(--soft-line); border-radius: 8px; box-sizing: border-box; }
