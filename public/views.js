@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=d6e94be5';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=d6e94be5';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=d6e94be5';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=45ef501e';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=45ef501e';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=45ef501e';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -569,6 +569,25 @@ const planOn = (iso) => PLAN[iso] || [];
 const UND = '未定';
 const dl = (d) => (d === UND ? '日にち未定' : mdw(d));
 let SHOPBY = 'cat';
+let MYSHOPS = [];
+export const setMyShops = (l) => { MYSHOPS = l; };
+const allShops = (full) => [...(full.shops || []), ...MYSHOPS];
+/** Googleマップの「共有」でコピーした文（名前・住所・リンク）や、地図のリンクだけを読み取る */
+export function parseMapsShare(text) {
+  const t = String(text || '').trim();
+  const url = (/https?:\/\/[^\s]+/.exec(t) || [''])[0];
+  const lines = t.replace(/https?:\/\/[^\s]+/g, '\n').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  let name = lines[0] || '', addr = lines.slice(1).join(', ');
+  if (!name && /\/maps\/place\//.test(url)) {
+    try { name = decodeURIComponent(/\/maps\/place\/([^/@?]+)/.exec(url)[1].replace(/\+/g, ' ')); } catch { name = ''; }
+  }
+  if (!addr) {
+    const m = /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(url) || /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(url) || /[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/.exec(url);
+    if (m) addr = `${m[1]},${m[2]}`;
+  }
+  const region = /Milano|Milan\b|ミラノ/.test(`${name} ${addr}`) ? 'ミラノ' : 'パリ';
+  return { name, addr, url: /^https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.)/.test(url) ? url : '', region };
+}
 export const setShopBy = (v) => { SHOPBY = v === 'area' ? 'area' : 'cat'; };
 export const isPlanned = (iso, key) => planOn(iso).some((x) => x.k === key);
 const oneLine = (t) => t.replace(/\s*\/\s*/g, ' & ');
@@ -580,7 +599,7 @@ export function planStops(full, iso) {
     if (m) { out.push({ key: it.k, name: m.market.name, addr: oneLine(m.market.address), open: m.hours.open, close: m.hours.close, region: m.market.region, note: m.market.area }); continue; }
     const e = es.find((x) => eventKey(x) === it.k);
     if (e) { out.push({ key: it.k, name: e.place, addr: `${e.place}, Paris ${e.arr[0]}e`, open: '', close: '', region: 'パリ', note: `単発・${arrText(e.arr)}` }); continue; }
-    if (String(it.k).startsWith('c:')) out.push({ key: it.k, name: it.n || '行きたい場所', addr: it.a || it.n || '', open: '', close: '', region: it.r || 'パリ', note: '自分で足した場所', custom: true });
+    if (String(it.k).startsWith('c:')) out.push({ key: it.k, name: it.n || '行きたい場所', addr: it.a || it.n || '', open: '', close: '', region: it.r || 'パリ', note: '自分で足した場所', custom: true, url: it.u || '' });
   }
   return [...out.filter((x) => x.open).sort(byOpen), ...out.filter((x) => !x.open)];
 }
@@ -628,8 +647,19 @@ function planDates(stay) {
 /** 行きたいお店の候補（パリ・ミラノの専門店）。日付をえらんで「予定に足す」 */
 function shopSection(full, stay) {
   const shops = full.shops || [];
-  if (!shops.length) return '';
   const list = planDates(stay);
+  const opts = `<option value="未定">日にち未定</option>${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}`;
+  const paste = `<form class="shopadd" data-shop-paste><b>Googleマップからお店を足す</b>
+      <p class="lead">Googleマップで場所を開き、「共有」→「コピー」。ここに貼りつけてください。名前・住所・リンクを読み取ります。</p>
+      <textarea name="share" rows="3" required placeholder="例：ブキニスト…&#10;https://maps.app.goo.gl/…" aria-label="Googleマップの共有をペースト"></textarea>
+      <button type="submit" class="btn btn--sm">お店に足す</button><p class="shopadd__err" data-shop-err hidden></p></form>`;
+  const manual = `<form class="planadd" data-plan-form><b>名前と住所を書いて足す</b>
+      <select name="date" aria-label="日付">${opts}</select>
+      <input name="name" required maxlength="60" placeholder="名前（例：書店シェイクスピア）" aria-label="名前">
+      <input name="addr" maxlength="120" placeholder="住所（わかれば）" aria-label="住所">
+      <button type="submit" class="btn btn--sm">予定に足す</button></form>`;
+  const mine = MYSHOPS.length ? `<h4 class="shops__rg">自分で足したお店<small>${MYSHOPS.length}軒</small></h4><ul class="shops__list">${MYSHOPS.map((x) => `<li><div class="shops__main"><a href="${esc(x.url || gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b></a><small>${esc(x.region)}</small>${x.addr ? `<span class="shops__addr">${esc(x.addr)}</span>` : ''}</div>${star(x.id, x.name)}<button type="button" class="btn btn--sm" data-shop-add="${esc(x.id)}">予定に足す</button><button type="button" class="plan__x" data-myshop-del="${esc(x.id)}" aria-label="${esc(x.name)}をお店から消す">×</button></li>`).join('')}</ul>` : '';
+  if (!shops.length) return `<section class="shops">${paste}${mine}${manual}</section>`;
   const item = (x, tag) => `<li><div class="shops__main"><a href="${esc(gmaps(`${x.nameFr || x.name} ${x.address}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b></a><small>${esc(tag === 'area' ? x.cat : x.area)}${x.kind && x.kind !== x.cat ? `・${esc(x.kind)}` : ''}</small><span class="shops__note">${esc(x.note)}</span><span class="shops__addr" lang="fr">${esc(x.address)}</span></div>${star(x.id, x.name)}<button type="button" class="btn btn--sm" data-shop-add="${esc(x.id)}">予定に足す</button></li>`;
   const num = (t) => { const n = parseInt(t, 10); return Number.isNaN(n) ? 99 : n; };
   const groupBy = (arr, f, order) => { const m = new Map(); for (const x of arr) { const k = f(x); (m.get(k) || m.set(k, []).get(k)).push(x); } return [...m].sort((p, q) => order(p[0], q[0])); };
@@ -640,8 +670,8 @@ function shopSection(full, stay) {
     const groups = groupBy(rs, (x) => x[byKey], byKey === 'area' ? (p, q) => num(p) - num(q) || p.localeCompare(q, 'ja') : (p, q) => rs.findIndex((x) => x.cat === p) - rs.findIndex((x) => x.cat === q));
     return `<h4 class="shops__rg" data-rg="${r}">${r}<small>${rs.length}軒</small></h4>${groups.map(([g, xs]) => `<details class="shops__grp" open><summary>${esc(g)}<small>${xs.length}</small></summary><ul class="shops__list">${xs.map((x) => item(x, byKey)).join('')}</ul></details>`).join('')}`;
   }).join('');
-  return `<section class="shops"><h3 class="favmap__ttl">行きたいお店（候補）</h3>
-    <div class="shops__bar"><label class="shops__date">足す日 <select data-shop-date aria-label="予定に足す日"><option value="未定">日にち未定</option>${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}</select></label>
+  return `<section class="shops">${paste}${mine}${manual}<h3 class="favmap__ttl">行きたいお店（候補）</h3>
+    <div class="shops__bar"><label class="shops__date">足す日 <select data-shop-date aria-label="予定に足す日">${opts}</select></label>
     <span class="shops__by" role="group" aria-label="まとめ方"><button type="button" data-shopby="cat" aria-pressed="${byKey === 'cat'}">種別</button><button type="button" data-shopby="area" aria-pressed="${byKey === 'area'}">エリア</button></span></div>
     ${body}
     <p class="lead">営業日や時間は、行く前にお店の公式ページなどで確かめてください。</p></section>`;
@@ -650,15 +680,10 @@ function planSection(full, stay, armed) {
   const days = planDays(full);
   const list = [];
   for (let d = (stay.from && stay.to) ? stay.from : PERIOD.start; d <= ((stay.from && stay.to) ? stay.to : PERIOD.end); d = addDays(d, 1)) list.push(d);
-  const form = `<form class="planadd" data-plan-form><b>行きたいお店・場所を足す</b>
-      <select name="date" aria-label="日付"><option value="未定">日にち未定</option>${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}</select>
-      <input name="name" required maxlength="60" placeholder="名前（例：書店シェイクスピア）" aria-label="名前">
-      <input name="addr" maxlength="120" placeholder="住所（わかれば）" aria-label="住所">
-      <button type="submit" class="btn btn--sm">予定に足す</button></form>`;
-  if (!days.length) return `<section class="plan-sec"><h2 class="section__title">行く予定<span class="month__n">まだありません</span></h2><p class="lead">行きたい市にチェックを入れてください。蚤の市の他にもお店や場所も足せます。</p>${form}</section>`;
+  if (!days.length) return `<section class="plan-sec"><h2 class="section__title">行く予定<span class="month__n">まだありません</span></h2><p class="lead">行きたい市にチェックを入れてください。蚤の市の他にもお店や場所も足せます（ヘッダーのお店アイコン）。</p></section>`;
   const n = days.reduce((a, x) => a + x.stops.length, 0);
   const rows = days.map(({ d, stops }) => `<li class="planday"><div class="planday__head"><b class="num">${dl(d)}</b><span>${stops.length}か所</span></div>
-      <ol class="stops">${stops.map((x) => `<li><span class="stops__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '時間は要確認'}</span><span class="stops__n"><a href="${esc(gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.region !== 'パリ' ? `<small>（${esc(x.region)}）</small>` : ''}</span><button type="button" class="plan__x" data-plan-del="${d}|${esc(x.key)}" aria-label="${esc(x.name)}を予定から外す">×</button></li>`).join('')}</ol>
+      <ol class="stops">${stops.map((x) => `<li><span class="stops__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '時間は要確認'}</span><span class="stops__n"><a href="${esc(x.url || gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.region !== 'パリ' ? `<small>（${esc(x.region)}）</small>` : ''}</span><button type="button" class="plan__x" data-plan-del="${d}|${esc(x.key)}" aria-label="${esc(x.name)}を予定から外す">×</button></li>`).join('')}</ol>
       ${dayRoutes(stops)}</li>`).join('');
   const clear = armed
     ? `<span class="reset is-armed"><span>予定 ${n}か所をすべて外します。</span><button type="button" class="btn btn--sm btn--danger" data-plan-clear="go">すべて外す</button><button type="button" class="btn btn--ghost btn--sm" data-plan-clear="cancel">やめる</button></span>`
@@ -668,7 +693,7 @@ function planSection(full, stay, armed) {
     <div class="planout"><b>Googleマップに登録する</b>
       <p class="lead">「マイマップ用CSV」を保存して、Googleマイマップで「新しい地図を作成」→「インポート」にこのファイルを入れてください。「住所」の列で場所をえらび、タイトルは「名前」にすると、予定の場所にピンが立ちます。</p>
       <div class="course__links"><button type="button" class="btn" data-plan-csv>マイマップ用CSVを保存</button><a class="btn btn--ghost" href="https://www.google.com/maps/d/" target="_blank" rel="noopener">Googleマイマップを開く</a><button type="button" class="btn btn--ghost" data-plan-copy>予定をコピー</button>${clear}</div></div>
-    ${form}</section>`;
+</section>`;
 }
 
 /* ---------- お気に入りをGoogleマップで見る ---------- */
@@ -678,21 +703,25 @@ export function favPlaces(full) {
   for (const key of Object.keys(SAVED.fav)) {
     const m = full.markets.find((x) => x.id === key);
     if (m) { out.push({ key, name: m.name, addr: oneLine(m.address), region: m.region, note: m.area }); continue; }
-    const sh = (full.shops || []).find((x) => x.id === key);
-    if (sh) { out.push({ key, name: sh.name, addr: `${sh.nameFr || sh.name}, ${sh.address}`, region: sh.region, note: `${sh.cat}・${sh.area}` }); continue; }
+    const sh = allShops(full).find((x) => x.id === key);
+    if (sh) { out.push({ key, name: sh.name, addr: sh.address ? `${sh.nameFr || sh.name}, ${sh.address}` : sh.addr || sh.name, region: sh.region, note: sh.cat ? `${sh.cat}・${sh.area}` : 'お店' }); continue; }
     const e = full.events.find((x) => eventKey(x) === key);
     if (e) out.push({ key, name: e.place, addr: `${e.place}, Paris ${e.arr[0]}e`, region: 'パリ', note: `単発 ${md(e.start)}` });
   }
   return out;
 }
+/** ヘッダーのお店ボタンで開く欄 */
+export function shopPanel(full, stay = { from: '', to: '' }) {
+  return '<div class="frpanel__head"><b>行きたいお店</b><button type="button" class="frpanel__close" data-frclose aria-label="とじる">×</button></div>' + shopSection(full, stay);
+}
 /** ヘッダーの地図ボタンで開く欄 */
 export function favPanel(full, stay = { from: '', to: '' }, armed = false) {
   const ps = favPlaces(full);
   const head = '<div class="frpanel__head"><b>行くコース（チェックした市）</b><button type="button" class="frpanel__close" data-frclose aria-label="とじる">×</button></div>';
-  if (!ps.length) return head + planSection(full, stay, armed) + shopSection(full, stay);
+  if (!ps.length) return head + planSection(full, stay, armed);
   const groups = [ps.filter((x) => x.region === 'パリ'), ps.filter((x) => x.region !== 'パリ')];
   const routes = groups.map((g, i) => (g.length < 2 ? [] : planRoutes(g, i === 0 ? 'walking' : 'driving').map((u, n, a) => `<a class="btn btn--ghost btn--sm" href="${esc(u)}" target="_blank" rel="noopener">${i === 0 ? 'パリ' : 'パリ以外'}を順にまわるルート${a.length > 1 ? ` ${n + 1}` : ''}</a>`))).flat();
-  return head + planSection(full, stay, armed) + shopSection(full, stay) + `<h3 class="favmap__ttl">お気に入り（★）</h3><ul class="favmap">${ps.map((x) => `<li><a href="${esc(gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><small>${esc(x.region)}${x.note ? `・${esc(x.note)}` : ''}</small></a></li>`).join('')}</ul>
+  return head + planSection(full, stay, armed) + `<h3 class="favmap__ttl">お気に入り（★）</h3><ul class="favmap">${ps.map((x) => `<li><a href="${esc(gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><small>${esc(x.region)}${x.note ? `・${esc(x.note)}` : ''}</small></a></li>`).join('')}</ul>
     <div class="course__links">${routes.join('')}<button type="button" class="btn btn--ghost btn--sm" data-fav-csv>マイマップ用CSV</button></div>`;
 }
 export function favCsv(full) {

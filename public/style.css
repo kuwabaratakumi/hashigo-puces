@@ -723,3 +723,12 @@ a { color: inherit; }
 .shops__grp > summary::before { content: '▾'; display: inline-block; width: 1em; color: var(--ink-2); }
 .shops__grp:not([open]) > summary::before { content: '▸'; }
 .shops__list li .star { position: static; flex: none; }
+/* お店ボタン・お店の欄 */
+.top > .frpanel--shop { width: min(440px, calc(100vw - 16px)); max-height: calc(100vh - 90px); overflow-y: auto; }
+.shopadd { display: grid; gap: 6px; margin: 8px 0 12px; }
+.shopadd textarea { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--soft-line); border-radius: 8px; resize: vertical; width: 100%; box-sizing: border-box; }
+.shopadd .btn { justify-self: start; }
+.shopadd__err { color: #d93025; font-size: 12px; margin: 0; }
+.shops__list li .plan__x { flex: none; }
+.top__inner .shopbtn { margin-left: auto; }
+.top__inner .shopbtn + .mapbtn { margin-left: 0; }

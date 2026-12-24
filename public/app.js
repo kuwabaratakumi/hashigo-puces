@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=d6e94be5';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setShopBy, setSaved, setZones, starLabel, esc } from './views.js?v=d6e94be5';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=45ef501e';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setShopBy, setMyShops, shopPanel, parseMapsShare, setSaved, setZones, starLabel, esc } from './views.js?v=45ef501e';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -20,6 +20,7 @@ const state = {
   planArmed: false,
   mapOpen: store.get('hashigo-puces:map', true),
   frPanel: false,
+  shopPanel: false,
   frMap: false,
   fold: store.get('hashigo-puces:fold', false),
   menu: false,
@@ -39,6 +40,8 @@ const saved = {
 setSaved(saved);
 // 行く予定：{ '2027-01-09': [{ k: 市のid }, { k: 'c:…', n, a, r }] }
 let plan = store.get('hashigo-puces:plan', {});
+let myshops = store.get('hashigo-puces:myshops', []);
+setMyShops(myshops);
 setPlan(plan);
 // 一覧から消した行（スワイプ）：{ '日付|キー': true }。たたんだ日はこの画面だけ
 let hidden = store.get('hashigo-puces:hidden', {});
@@ -67,6 +70,7 @@ function render() {
   document.querySelectorAll('.iconbtn[data-view]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)) });
   $('#regions').innerHTML = parisRow(all, sel) + regionChips(all, sel);
   $('#days').hidden = true; // ヘッダーの日付は出さない
+  const sp = $('#shoppanel'); sp.innerHTML = state.shopPanel ? shopPanel(all, state.stay) : ''; sp.hidden = !state.shopPanel; $('#shopbtn').setAttribute('aria-expanded', String(state.shopPanel));
   const fp = $('#frpanel'); fp.innerHTML = favPanel(all, state.stay, state.planArmed); fp.hidden = !state.frPanel; $('#mapbtn').setAttribute('aria-expanded', String(state.frPanel)); const fm = $('#frmap'); fm.innerHTML = state.frMap ? franceMap(all, [...state.regions]) : ''; fm.hidden = !state.frMap;
   
   $('#menu').hidden = !state.menu; $('#menubtn').setAttribute('aria-expanded', String(state.menu));
@@ -167,7 +171,7 @@ function act(t) {
     store.set('hashigo-puces:region', state.region); store.set('hashigo-puces:regions', state.regions);
   }
   else if ('favCsv' in t.dataset) { download('puces-favorites.csv', favCsv(state.data), 'text/csv;charset=utf-8'); return; }
-  else if ('frclose' in t.dataset) { state.frPanel = false; state.frMap = false; }
+  else if ('frclose' in t.dataset) { state.frPanel = false; state.frMap = false; state.shopPanel = false; }
   else if ('areamap' in t.dataset) {
     // 下の「パリのエリアからえらぶ」を開いて、そこまで流す
     state.mapOpen = true; store.set('hashigo-puces:map', true);
@@ -204,11 +208,13 @@ function act(t) {
 function bind() {
   const SEL = '[data-fav],[data-fav-reset],[data-forget],[data-view],[data-menu],[data-period-save],[data-period],[data-period-del],[data-date],[data-goto],[data-region],[data-zone],[data-fav-csv],[data-mapall],[data-daytoggle],[data-unhide],[data-display],[data-calmonth],[data-plan-del],[data-plan-clear],[data-plan-csv],[data-plan-copy],[data-stay-clear],[data-stay-all],[data-frclose],[data-areamap]';
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.frMap = false; state.menu = false; return render(); }
-    if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; state.frMap = false; return render(); }
+    if (e.target.closest('#mapbtn')) { state.frPanel = !state.frPanel; state.frMap = false; state.menu = false; state.shopPanel = false; return render(); }
+    if (e.target.closest('#shopbtn')) { state.shopPanel = !state.shopPanel; state.frPanel = false; state.frMap = false; state.menu = false; return render(); }
+    if (e.target.closest('#menubtn')) { state.menu = !state.menu; state.frPanel = false; state.frMap = false; state.shopPanel = false; return render(); }
     if (state.menu && !e.target.closest('#menu')) { state.menu = false; render(); }
     if (state.frPanel && !e.target.closest('#frpanel, .areawrap, #menu, #mapbtn')) { state.frPanel = false; render(); }
     if (state.frMap && !e.target.closest('#frmap, #menu, #menubtn')) { state.frMap = false; render(); }
+    if (state.shopPanel && !e.target.closest('#shoppanel, #shopbtn')) { state.shopPanel = false; render(); }
     const cb = e.target.closest('[data-agenda-close]');
     if (cb) { cb.closest('details').open = false; return; }
     // 開いたカードの空いたところを押すと、もとの1行にもどる
@@ -219,7 +225,7 @@ function bind() {
     if (t) act(t);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.pick && !state.frPanel && !state.menu) { state.pick = ''; render(); return; }
-    if (e.key === 'Escape' && (state.frPanel || state.menu)) { state.frPanel = false; state.menu = false; render(); $('#menubtn').focus(); } });
+    if (e.key === 'Escape' && (state.frPanel || state.menu || state.shopPanel)) { state.frPanel = false; state.menu = false; state.shopPanel = false; render(); $('#menubtn').focus(); } });
   // 地図の区はボタンではないので、キーボードでも押せるようにする
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('path[data-zone],g[data-zone],[data-region][role="button"]')) { e.preventDefault(); act(e.target); }
@@ -337,18 +343,33 @@ function bind() {
     document.querySelectorAll('.agenda__more input[data-plan]').forEach((i) => { if (openKeys.includes(i.dataset.plan)) i.closest('details').open = true; });
     document.querySelector(`[data-plan="${CSS.escape(t.dataset.plan)}"]`)?.focus({ preventScroll: true });
   });
+  // Googleマップの共有コピーをペーストして、お店に足す
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest?.('[data-shop-paste]'); if (!f) return;
+    e.preventDefault();
+    const r = parseMapsShare(f.elements.share.value), err = f.querySelector('[data-shop-err]');
+    if (!r.name) { err.textContent = '名前が読み取れませんでした。Googleマップの「共有」でコピーした文を、そのまま貼ってください。'; err.hidden = false; return; }
+    myshops = [...myshops, { id: `u${Date.now().toString(36)}`, name: r.name, addr: r.addr, region: r.region, url: r.url }];
+    store.set('hashigo-puces:myshops', myshops); setMyShops(myshops);
+    const y = window.scrollY, p = $('#shoppanel'), py = p ? p.scrollTop : 0; render(); window.scrollTo(0, y); if ($('#shoppanel')) $('#shoppanel').scrollTop = py;
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-myshop-del]'); if (!b) return;
+    myshops = myshops.filter((x) => x.id !== b.dataset.myshopDel); store.set('hashigo-puces:myshops', myshops); setMyShops(myshops);
+    const p = $('#shoppanel'), py = p ? p.scrollTop : 0; render(); if ($('#shoppanel')) $('#shoppanel').scrollTop = py;
+  });
   // 行きたいお店：まとめ方（種別／エリア）
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-shopby]'); if (!b) return;
     state.shopBy = b.dataset.shopby; setShopBy(state.shopBy);
-    const y = window.scrollY, p = $('#frpanel'), py = p ? p.scrollTop : 0; render(); window.scrollTo(0, y); if ($('#frpanel')) $('#frpanel').scrollTop = py;
+    const y = window.scrollY, p = $('#shoppanel'), py = p ? p.scrollTop : 0; render(); window.scrollTo(0, y); if ($('#shoppanel')) $('#shoppanel').scrollTop = py;
   });
   // 行きたいお店の候補を、えらんだ日の予定に足す
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-shop-add]'); if (!b) return;
-    const shop = (state.data.shops || []).find((x) => x.id === b.dataset.shopAdd); if (!shop) return;
+    const shop = [...(state.data.shops || []), ...myshops].find((x) => x.id === b.dataset.shopAdd); if (!shop) return;
     const d = b.closest('.shops').querySelector('[data-shop-date]').value, k = `c:${shop.id}`;
-    savePlan(d, (l) => (l.some((x) => x.k === k) ? l : [...l, { k, n: shop.name, a: `${shop.nameFr || shop.name}, ${shop.address}`, r: shop.region }]));
+    savePlan(d, (l) => (l.some((x) => x.k === k) ? l : [...l, { k, n: shop.name, a: shop.address ? `${shop.nameFr || shop.name}, ${shop.address}` : (shop.addr || shop.name), r: shop.region, ...(shop.url && !shop.address && { u: shop.url }) }]));
     state.planArmed = false;
     const y = window.scrollY; render(); window.scrollTo(0, y);
   });

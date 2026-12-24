@@ -265,3 +265,16 @@ console.log('テストOK');
   assert.ok(html.length > 0);
   console.log('地方ごとのはしごテストOK');
 }
+
+// Googleマップの共有コピーを読み取る
+{
+  const V = await import('../public/views.js');
+  const a = V.parseMapsShare("L'Ancienne Librairie\n3 Rue Pierre l'Ermite, 75018 Paris, France\nhttps://maps.app.goo.gl/abc123");
+  assert.equal(a.name, "L'Ancienne Librairie"); assert.ok(a.addr.includes('75018')); assert.equal(a.url, 'https://maps.app.goo.gl/abc123'); assert.equal(a.region, 'パリ');
+  const b = V.parseMapsShare('https://www.google.com/maps/place/Milano+Manifesti/@45.4857,9.1888,17z/data=x');
+  assert.equal(b.name, 'Milano Manifesti'); assert.equal(b.addr, '45.4857,9.1888');
+  const c = V.parseMapsShare('Libreria Bocca, Milano\nhttps://maps.app.goo.gl/zzz');
+  assert.equal(c.region, 'ミラノ');
+  assert.equal(V.parseMapsShare('https://maps.app.goo.gl/only').name, '');
+  console.log('マップ共有の読み取りテストOK');
+}
