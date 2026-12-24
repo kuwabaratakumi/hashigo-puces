@@ -711,3 +711,15 @@ a { color: inherit; }
 .shops__main a { color: var(--ink); text-decoration: none; }
 .shops__main small, .shops__note, .shops__addr { font-size: 12px; color: var(--ink-2); }
 .shops__list .btn { flex: none; white-space: nowrap; }
+/* 行きたいお店：まとめ方・グループ */
+.shops__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 6px; }
+.shops__date { margin: 0; }
+.shops__by { display: inline-flex; border: 1px solid var(--soft-line); border-radius: 999px; overflow: hidden; background: #fff; }
+.shops__by button { appearance: none; border: 0; background: transparent; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 12px; cursor: pointer; color: var(--ink-2); }
+.shops__by button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.shops__rg small, .shops__grp > summary small { font-weight: 600; font-size: 11px; color: var(--ink-2); margin-left: 6px; }
+.shops__grp { margin: 4px 0 8px; }
+.shops__grp > summary { cursor: pointer; font-size: 13px; font-weight: 700; padding: 4px 2px; list-style: none; }
+.shops__grp > summary::before { content: '▾'; display: inline-block; width: 1em; color: var(--ink-2); }
+.shops__grp:not([open]) > summary::before { content: '▸'; }
+.shops__list li .star { position: static; flex: none; }

@@ -1,5 +1,5 @@
-import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=2f8de797';
-import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setSaved, setZones, starLabel, esc } from './views.js?v=2f8de797';
+import { parisToday, clampToPeriod, addDays, PERIOD } from './schedule.js?v=d6e94be5';
+import { dayStrip, parisRow, regionChips, zoneMap, franceMap, viewDay, viewHashigo, viewAll, viewSaved, viewCourse, viewBest, viewCalendar, viewList, setListState, regionAreas, favPanel, favCsv, setZoneRegions, zoneRegion, planCsv, planText, setPlan, setShopBy, setSaved, setZones, starLabel, esc } from './views.js?v=d6e94be5';
 // ぷらり！蚤の市 — パリの蚤の市を日付で見て、同じ日に回れる組み合わせを探す
 
 const store = {
@@ -336,6 +336,12 @@ function bind() {
     const y = window.scrollY; render(); window.scrollTo(0, y);
     document.querySelectorAll('.agenda__more input[data-plan]').forEach((i) => { if (openKeys.includes(i.dataset.plan)) i.closest('details').open = true; });
     document.querySelector(`[data-plan="${CSS.escape(t.dataset.plan)}"]`)?.focus({ preventScroll: true });
+  });
+  // 行きたいお店：まとめ方（種別／エリア）
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-shopby]'); if (!b) return;
+    state.shopBy = b.dataset.shopby; setShopBy(state.shopBy);
+    const y = window.scrollY, p = $('#frpanel'), py = p ? p.scrollTop : 0; render(); window.scrollTo(0, y); if ($('#frpanel')) $('#frpanel').scrollTop = py;
   });
   // 行きたいお店の候補を、えらんだ日の予定に足す
   document.addEventListener('click', (e) => {

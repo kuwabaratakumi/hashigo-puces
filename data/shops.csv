@@ -1,9 +1,15 @@
-id,region,name,name_fr,kind,address,note,url,source
-sp1,パリ,L'Ancienne Librairie,L'Ancienne Librairie,古書・Derrière le Miroir,"3 Rue Pierre l'Ermite, 75018 Paris",Maeght社のDerrière le Miroirなど。月〜金14〜19時（来店前に連絡を）,,https://www.livre-rare-book.com/book/28344370/22454
-sp2,パリ,ル・フー・フォレ書店,Librairie Le Feu Follet,古書・美術書・DLM,"31 Rue Henri Barbusse, 75005 Paris",Derrière le Miroirの初版など、美術の古書。営業時間は要確認,https://edition-originale.com,https://edition-originale.com/en/literature/first-editions/cirici-derriere-le-miroir-n203-miro-1973-58177
-sp3,パリ,ギャラリー1881,Galerie 1881,原版ポスター,"88 Rue Saint-Louis en l'Île, 75004 Paris",広告・旅行・展覧会の原版ポスター。見学は予約のみ,https://galerie1881.com,https://www.118712.fr/fiches/WUBTXFVcFAQ
-sp4,パリ,ポスター・ポール（サン＝トゥアン蚤の市）,Poster Paul,原版ポスター・ムルロー刷り,"Marché Vernaison, Allée 1 Stand 41, 93400 Saint-Ouen",1987年から。原版ポスターとリトグラフ。営業日は要確認,,https://www.ebay.com/str/posterpaul/Art-Prints/_i.html
-sm1,ミラノ,ミラノ・マニフェスティ,Milano Manifesti,原版の広告ポスター,"Via Generale Genova Thaon di Revel 12, 20159 Milano",原版の広告ポスター専門（複製は扱わない）。イゾラ地区,https://milanomanifesti.it,https://milanomanifesti.it/?lang=en
-sm2,ミラノ,劇場の本屋（リブレリア・デッロ・スペッタコーロ）,Libreria dello Spettacolo,演劇・映画の本とポスター,"Via Terraggio 11, Milano",台本・ポスター・資料など。約50年の歴史ある専門店,,https://www.artribune.com/editoria/2026/02/libreria-dello-spettacolo/
-sm3,ミラノ,ボッカ書店,Libreria Bocca,美術書・古書,"Galleria Vittorio Emanuele II, Milano",1775年創業、イタリア最古の書店。美術書の専門,,https://lespresso.it/c/cultura/2023/4/17/a-milano-ce-la-libreria-piu-antica-ditalia-e-aperta-dal-1775/3465
-sm4,ミラノ,ディ・マーノ・イン・マーノ,Di Mano in Mano,古書・版画・古道具,"Viale Carlo Espinasse 99, 20156 Milano",古書4万冊以上のほか、古い版画や印刷物,https://www.dimanoinmano.it,https://www.dimanoinmano.it/en/pg96/libri-usati
+id,region,name,name_fr,kind,cat,area,address,note,url,source
+sp1,パリ,L'Ancienne Librairie,L'Ancienne Librairie,古書・Derrière le Miroir,古書・美術書,18区,"3 Rue Pierre l'Ermite, 75018 Paris",Maeght社のDerrière le Miroirなど。月〜金14〜19時（来店前に連絡を）,,https://www.livre-rare-book.com/book/28344370/22454
+sp2,パリ,ル・フー・フォレ書店,Librairie Le Feu Follet,古書・美術書・DLM,古書・美術書,5区,"31 Rue Henri Barbusse, 75005 Paris",Derrière le Miroirの初版など、美術の古書。営業時間は要確認,https://edition-originale.com,https://edition-originale.com/en/literature/first-editions/cirici-derriere-le-miroir-n203-miro-1973-58177
+sp3,パリ,ギャラリー1881,Galerie 1881,原版ポスター,ポスター・版画,4区,"88 Rue Saint-Louis en l'Île, 75004 Paris",広告・旅行・展覧会の原版ポスター。見学は予約のみ,https://galerie1881.com,https://www.118712.fr/fiches/WUBTXFVcFAQ
+sp4,パリ,ポスター・ポール（サン＝トゥアン蚤の市）,Poster Paul,原版ポスター・ムルロー刷り,ポスター・版画,サン＝トゥアン,"Marché Vernaison, Allée 1 Stand 41, 93400 Saint-Ouen",1987年から。原版ポスターとリトグラフ。営業日は要確認,,https://www.ebay.com/str/posterpaul/Art-Prints/_i.html
+sm1,ミラノ,ミラノ・マニフェスティ,Milano Manifesti,原版の広告ポスター,ポスター・版画,イゾラ,"Via Generale Genova Thaon di Revel 12, 20159 Milano",原版の広告ポスター専門（複製は扱わない）。イゾラ地区,https://milanomanifesti.it,https://milanomanifesti.it/?lang=en
+sm2,ミラノ,劇場の本屋（リブレリア・デッロ・スペッタコーロ）,Libreria dello Spettacolo,演劇・映画の本とポスター,古書・美術書,中心部,"Via Terraggio 11, Milano",台本・ポスター・資料など。約50年の歴史ある専門店,,https://www.artribune.com/editoria/2026/02/libreria-dello-spettacolo/
+sm3,ミラノ,ボッカ書店,Libreria Bocca,美術書・古書,古書・美術書,中心部,"Galleria Vittorio Emanuele II, Milano",1775年創業、イタリア最古の書店。美術書の専門,,https://lespresso.it/c/cultura/2023/4/17/a-milano-ce-la-libreria-piu-antica-ditalia-e-aperta-dal-1775/3465
+sm4,ミラノ,ディ・マーノ・イン・マーノ,Di Mano in Mano,古書・版画・古道具,古書・美術書,北西部,"Viale Carlo Espinasse 99, 20156 Milano",古書4万冊以上のほか、古い版画や印刷物,https://www.dimanoinmano.it,https://www.dimanoinmano.it/en/pg96/libri-usati
+sp5,パリ,フリープスター（マレ）,Free'P'Star,古着,古着,4区,"61 Rue de la Verrerie, 75004 Paris",古着の老舗。安い箱があり、掘り出し物を探す店。営業時間は要確認,https://freepstar.fr,https://www.elle.be/fr/209493-nos-adresses-vintage-paris.html
+sp6,パリ,キロショップ（マレ）,Kilo Shop,古着（量り売り）,古着,4区,"69-71 Rue de la Verrerie, 75004 Paris",古着を重さで買う店。服は色札で値段が決まる。営業時間は店ごとに違う,https://www.kilo-shop.com,https://blog.lodgis.com/?p=19423
+sp7,パリ,キロショップ（サン＝ジェルマン）,Kilo Shop,古着（量り売り）,古着,6区,"125 Boulevard Saint-Germain, 75006 Paris",マレ以外のキロショップ。営業時間は店ごとに違う,https://www.kilo-shop.com,https://blog.lodgis.com/?p=19423
+sp8,パリ,ラグ・ヴィンテージ,RAG Vintage,古着,古着,1区,"81 Rue Saint-Honoré, 75001 Paris",フリープスターに近い雰囲気の、狭い古着店,,https://www.elle.be/fr/209493-nos-adresses-vintage-paris.html
+sp9,パリ,サンクス・ゴッド・アイム・ア・VIP,Thanx God I'm a V.I.P,ブランド古着,古着,10区,"12 Rue de Lancry, 75010 Paris",シャネル、ディオールなど、高級ブランドの古着,,https://www.cityzeum.com/ar/les-15-meilleurs-magasins-vintage-de-paris
+sp10,パリ,ノワール・ケネディ,Noir Kennedy,古着,古着,4区,"22 Rue du Roi de Sicile, 75004 Paris",古着店。店主が「マルシェ・レトロ・ドーベルカンフ」を開くことも,,https://www.france-hotel-guide.com/fr/blog/?p=15258

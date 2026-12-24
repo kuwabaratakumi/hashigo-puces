@@ -81,9 +81,10 @@ async function main() {
   // コモの試合（ホームのみ。画面では控えめに出す）。time が空なら時間未定
   const outShops = shops.map((x, i) => {
     if (!REGIONS.includes(x.region)) errors.push(`shops.csv ${i + 2}行目: region が不正 (${x.region})`);
+    if (!x.cat || !x.area) errors.push(`shops.csv ${i + 2}行目: cat（種別）と area（エリア）は必須`);
     if (!x.name || !x.address) errors.push(`shops.csv ${i + 2}行目: name と address は必須`);
     if (x.url && !/^https:\/\//.test(x.url)) errors.push(`shops.csv ${i + 2}行目: url は https:// から`);
-    return { id: x.id, region: x.region, name: x.name, nameFr: x.name_fr, kind: x.kind, address: x.address, note: x.note, url: x.url, source: x.source };
+    return { id: x.id, region: x.region, name: x.name, nameFr: x.name_fr, kind: x.kind, cat: x.cat, area: x.area, address: x.address, note: x.note, url: x.url, source: x.source };
   });
   const outMatches = como.map((c, i) => {
     if (!ISO.test(c.date)) errors.push(`como.csv ${i + 2}行目: date は YYYY-MM-DD`);

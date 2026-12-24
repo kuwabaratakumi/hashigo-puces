@@ -1,7 +1,7 @@
 // 画面の部品（HTML文字列を作るだけ。DOM には触らない）
-import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=2f8de797';
-import { MAP_W, MAP_H, ARR } from './paris-map.js?v=2f8de797';
-import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=2f8de797';
+import { PERIOD, addDays, weekday, marketsOn, eventsOn, inPeriod, periodDays, hashigoOn } from './schedule.js?v=d6e94be5';
+import { MAP_W, MAP_H, ARR } from './paris-map.js?v=d6e94be5';
+import { FR_W, FR_H, FR_IT, FR_OUTLINE, FR_CITIES, FR_SUD, FR_EXTRA } from './france-map.js?v=d6e94be5';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 月はじまりで並べる
@@ -566,11 +566,15 @@ export function viewSaved(data, today, periods = [], armed = false) {
 let PLAN = {};
 export const setPlan = (p) => { PLAN = p; };
 const planOn = (iso) => PLAN[iso] || [];
+const UND = '未定';
+const dl = (d) => (d === UND ? '日にち未定' : mdw(d));
+let SHOPBY = 'cat';
+export const setShopBy = (v) => { SHOPBY = v === 'area' ? 'area' : 'cat'; };
 export const isPlanned = (iso, key) => planOn(iso).some((x) => x.k === key);
 const oneLine = (t) => t.replace(/\s*\/\s*/g, ' & ');
 /** その日の行く予定を、地図で探す名前・住所つきの停留所にする。時間のわかる順、そのあとに時間のわからないもの（足した順） */
 export function planStops(full, iso) {
-  const ms = marketsOn(full.markets, iso), es = eventsOn(full.events, iso), out = [];
+  const ms = iso === UND ? [] : marketsOn(full.markets, iso), es = iso === UND ? [] : eventsOn(full.events, iso), out = [];
   for (const it of planOn(iso)) {
     const m = ms.find((x) => x.market.id === it.k);
     if (m) { out.push({ key: it.k, name: m.market.name, addr: oneLine(m.market.address), open: m.hours.open, close: m.hours.close, region: m.market.region, note: m.market.area }); continue; }
@@ -582,7 +586,7 @@ export function planStops(full, iso) {
 }
 /** 予定のある日（期間のなかだけ）と、その日の停留所 */
 function planDays(full) {
-  return Object.keys(PLAN).filter((d) => d >= PERIOD.start && d <= PERIOD.end).sort()
+  return [...Object.keys(PLAN).filter((d) => d >= PERIOD.start && d <= PERIOD.end).sort(), ...(PLAN[UND]?.length ? [UND] : [])]
     .map((d) => ({ d, stops: planStops(full, d) })).filter((x) => x.stops.length);
 }
 const dirUrl = (st, mode) => {
@@ -609,12 +613,12 @@ const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 /** Googleマイマップに取りこむCSV（住所の列から場所を探してくれる）。Excel でも文字化けしないように先頭に BOM を付ける */
 export function planCsv(full) {
   const rows = [['日付', '順番', '名前', '住所', '時間', 'メモ']];
-  for (const { d, stops } of planDays(full)) stops.forEach((x, i) => rows.push([d, i + 1, x.name, x.custom ? x.addr : /Paris \d+e$/.test(x.addr) ? `${x.addr}, France` : x.addr, x.open ? `${hm(x.open)}〜${hm(x.close)}` : '', x.note]));
+  for (const { d, stops } of planDays(full)) stops.forEach((x, i) => rows.push([d === UND ? '未定' : d, i + 1, x.name, x.custom ? x.addr : /Paris \d+e$/.test(x.addr) ? `${x.addr}, France` : x.addr, x.open ? `${hm(x.open)}〜${hm(x.close)}` : '', x.note]));
   return '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 /** 予定をメモや LINE に貼れる文章にする（地図のリンクつき） */
 export function planText(full) {
-  return planDays(full).map(({ d, stops }) => `■ ${mdw(d)}\n` + stops.map((x, i) => `${i + 1}. ${x.open ? `${hm(x.open)}〜${hm(x.close)} ` : ''}${x.name}\n   ${gmaps(x.addr)}`).join('\n')).join('\n\n');
+  return planDays(full).map(({ d, stops }) => `■ ${dl(d)}\n` + stops.map((x, i) => `${i + 1}. ${x.open ? `${hm(x.open)}〜${hm(x.close)} ` : ''}${x.name}\n   ${gmaps(x.addr)}`).join('\n')).join('\n\n');
 }
 function planDates(stay) {
   const list = [];
@@ -626,11 +630,20 @@ function shopSection(full, stay) {
   const shops = full.shops || [];
   if (!shops.length) return '';
   const list = planDates(stay);
-  const item = (x) => `<li><div class="shops__main"><a href="${esc(gmaps(`${x.nameFr || x.name} ${x.address}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b></a><small>${esc(x.region)}・${esc(x.kind)}</small><span class="shops__note">${esc(x.note)}</span><span class="shops__addr" lang="fr">${esc(x.address)}</span></div><button type="button" class="btn btn--sm" data-shop-add="${esc(x.id)}">予定に足す</button></li>`;
-  const by = (r) => shops.filter((x) => x.region === r);
+  const item = (x, tag) => `<li><div class="shops__main"><a href="${esc(gmaps(`${x.nameFr || x.name} ${x.address}`))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b></a><small>${esc(tag === 'area' ? x.cat : x.area)}${x.kind && x.kind !== x.cat ? `・${esc(x.kind)}` : ''}</small><span class="shops__note">${esc(x.note)}</span><span class="shops__addr" lang="fr">${esc(x.address)}</span></div>${star(x.id, x.name)}<button type="button" class="btn btn--sm" data-shop-add="${esc(x.id)}">予定に足す</button></li>`;
+  const num = (t) => { const n = parseInt(t, 10); return Number.isNaN(n) ? 99 : n; };
+  const groupBy = (arr, f, order) => { const m = new Map(); for (const x of arr) { const k = f(x); (m.get(k) || m.set(k, []).get(k)).push(x); } return [...m].sort((p, q) => order(p[0], q[0])); };
+  const regions = ['パリ', 'ミラノ'].filter((r) => shops.some((x) => x.region === r));
+  const byKey = SHOPBY === 'area' ? 'area' : 'cat';
+  const body = regions.map((r) => {
+    const rs = shops.filter((x) => x.region === r);
+    const groups = groupBy(rs, (x) => x[byKey], byKey === 'area' ? (p, q) => num(p) - num(q) || p.localeCompare(q, 'ja') : (p, q) => rs.findIndex((x) => x.cat === p) - rs.findIndex((x) => x.cat === q));
+    return `<h4 class="shops__rg" data-rg="${r}">${r}<small>${rs.length}軒</small></h4>${groups.map(([g, xs]) => `<details class="shops__grp" open><summary>${esc(g)}<small>${xs.length}</small></summary><ul class="shops__list">${xs.map((x) => item(x, byKey)).join('')}</ul></details>`).join('')}`;
+  }).join('');
   return `<section class="shops"><h3 class="favmap__ttl">行きたいお店（候補）</h3>
-    <label class="shops__date">足す日 <select data-shop-date aria-label="予定に足す日">${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}</select></label>
-    ${['パリ', 'ミラノ'].filter((r) => by(r).length).map((r) => `<h4 class="shops__rg" data-rg="${r}">${r}</h4><ul class="shops__list">${by(r).map(item).join('')}</ul>`).join('')}
+    <div class="shops__bar"><label class="shops__date">足す日 <select data-shop-date aria-label="予定に足す日"><option value="未定">日にち未定</option>${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}</select></label>
+    <span class="shops__by" role="group" aria-label="まとめ方"><button type="button" data-shopby="cat" aria-pressed="${byKey === 'cat'}">種別</button><button type="button" data-shopby="area" aria-pressed="${byKey === 'area'}">エリア</button></span></div>
+    ${body}
     <p class="lead">営業日や時間は、行く前にお店の公式ページなどで確かめてください。</p></section>`;
 }
 function planSection(full, stay, armed) {
@@ -638,13 +651,13 @@ function planSection(full, stay, armed) {
   const list = [];
   for (let d = (stay.from && stay.to) ? stay.from : PERIOD.start; d <= ((stay.from && stay.to) ? stay.to : PERIOD.end); d = addDays(d, 1)) list.push(d);
   const form = `<form class="planadd" data-plan-form><b>行きたいお店・場所を足す</b>
-      <select name="date" aria-label="日付">${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}</select>
+      <select name="date" aria-label="日付"><option value="未定">日にち未定</option>${list.map((d) => `<option value="${d}">${mdw(d)}</option>`).join('')}</select>
       <input name="name" required maxlength="60" placeholder="名前（例：書店シェイクスピア）" aria-label="名前">
       <input name="addr" maxlength="120" placeholder="住所（わかれば）" aria-label="住所">
       <button type="submit" class="btn btn--sm">予定に足す</button></form>`;
   if (!days.length) return `<section class="plan-sec"><h2 class="section__title">行く予定<span class="month__n">まだありません</span></h2><p class="lead">行きたい市にチェックを入れてください。蚤の市の他にもお店や場所も足せます。</p>${form}</section>`;
   const n = days.reduce((a, x) => a + x.stops.length, 0);
-  const rows = days.map(({ d, stops }) => `<li class="planday"><div class="planday__head"><b class="num">${mdw(d)}</b><span>${stops.length}か所</span></div>
+  const rows = days.map(({ d, stops }) => `<li class="planday"><div class="planday__head"><b class="num">${dl(d)}</b><span>${stops.length}か所</span></div>
       <ol class="stops">${stops.map((x) => `<li><span class="stops__t">${x.open ? `${hm(x.open)}〜${hm(x.close)}` : '時間は要確認'}</span><span class="stops__n"><a href="${esc(gmaps(`${x.name} ${x.addr}`))}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.region !== 'パリ' ? `<small>（${esc(x.region)}）</small>` : ''}</span><button type="button" class="plan__x" data-plan-del="${d}|${esc(x.key)}" aria-label="${esc(x.name)}を予定から外す">×</button></li>`).join('')}</ol>
       ${dayRoutes(stops)}</li>`).join('');
   const clear = armed
@@ -665,6 +678,8 @@ export function favPlaces(full) {
   for (const key of Object.keys(SAVED.fav)) {
     const m = full.markets.find((x) => x.id === key);
     if (m) { out.push({ key, name: m.name, addr: oneLine(m.address), region: m.region, note: m.area }); continue; }
+    const sh = (full.shops || []).find((x) => x.id === key);
+    if (sh) { out.push({ key, name: sh.name, addr: `${sh.nameFr || sh.name}, ${sh.address}`, region: sh.region, note: `${sh.cat}・${sh.area}` }); continue; }
     const e = full.events.find((x) => eventKey(x) === key);
     if (e) out.push({ key, name: e.place, addr: `${e.place}, Paris ${e.arr[0]}e`, region: 'パリ', note: `単発 ${md(e.start)}` });
   }
