@@ -689,3 +689,14 @@ a { color: inherit; }
 .card__del:hover { background: #fdecea; }
 .agenda__more .card .card__links { padding-right: 100px; }
 .top > .frpanel--map { width: min(340px, calc(100vw - 16px)); top: 72px; }
+/* カレンダー：合計を1つ、その下に地方の色の帯（地方が増えても高さは変わらない） */
+.cal__day { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-content: normal; gap: 3px; }
+.cal__d { flex: none; }
+.cal__n { background: var(--accent); min-width: 0; padding: 3px 7px; }
+.cal__day[data-empty] .cal__n { background: transparent; flex: none; padding: 3px 0; }
+.cal__bar { display: flex; width: calc(100% - 14px); height: 5px; border-radius: 3px; overflow: hidden; gap: 1px; margin-top: 1px; }
+.cal__bar i { display: block; min-width: 3px; background: var(--rc, var(--accent)); }
+/* 日付見出しの横に、地方ごとの件数 */
+.agenda__rg { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; margin-left: 4px; }
+.agenda__rg em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; }
+.agenda__rg i { width: 9px; height: 9px; border-radius: 50%; background: var(--rc, var(--accent)); }
